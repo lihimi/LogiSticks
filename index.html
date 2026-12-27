@@ -215,18 +215,20 @@
     .catalogue-row select { width:100%; min-width:0; border:0; border-left:1px solid #edf0f4; outline:0; padding:5px 4px 5px 8px; color:#536076; font-size:10px; background:transparent; }
     .catalogue-row button[data-delete-instrument] { min-width: 23px; min-height: 24px; border: 0; background: transparent; color: #8d98a9; padding: 3px 5px; border-radius: 5px; line-height: 1; }
     .catalogue-row button[data-delete-instrument]:hover { color: var(--red); background: #fff0f0; }
-    .catalogue-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: -4px 0 14px; }
-    .catalogue-tools-copy { color: #9aa3b0; font-size: 9px; }
-    .catalogue-tools-actions { display: flex; gap: 6px; }
-    .catalogue-tool-button { border: 1px solid var(--line-strong); border-radius: 7px; background: #fff; color: #657185; padding: 7px 9px; font-size: 9px; }
-    .catalogue-tool-button:hover { border-color: #b9c5dc; background: #fbfcff; color: var(--accent-dark); }
-    .catalogue-import-options { margin: 0 0 14px; padding: 12px; border: 1px solid #dfe5ef; border-radius: 9px; background: #f9faff; }
-    .catalogue-import-options[hidden] { display: none; }
-    .catalogue-import-title { color: #43516a; font-size: 11px; font-weight: 720; margin-bottom: 4px; }
-    .catalogue-import-summary, .catalogue-import-note { color: #78859a; font-size: 9px; line-height: 1.5; }
-    .catalogue-import-note { margin-top: 5px; }
-    .catalogue-import-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
     .catalogue-empty { color: #99a3b2; font-size: 10px; padding: 20px 10px; text-align: center; border: 1px dashed #e2e6ed; border-radius: 8px; }
+    .template-library-modal { width: min(620px, 100%); }
+    .template-list { display: grid; gap: 9px; }
+    .template-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 7px 14px; padding: 13px 14px; border: 1px solid #e8ebf1; border-radius: 10px; background: #fff; }
+    .template-card-copy { min-width: 0; }
+    .template-card-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+    .template-card-title { color: #344157; font-size: 11px; font-weight: 720; }
+    .template-card-badge { border-radius: 99px; padding: 3px 7px; background: #f0f3f8; color: #718096; font-size: 8px; font-weight: 650; }
+    .template-card-description { margin-top: 4px; color: #8792a3; font-size: 9px; line-height: 1.45; }
+    .template-card-error { margin-top: 4px; color: #a45e5e; font-size: 9px; }
+    .template-card .outline-button { min-width: 105px; }
+    .template-card .outline-button:disabled { opacity: .48; cursor: not-allowed; }
+    .template-library-status { margin-bottom: 11px; color: #8792a3; font-size: 9px; line-height: 1.45; }
+    @media (max-width: 520px) { .template-card { grid-template-columns: 1fr; } .template-card .outline-button { justify-self: start; } }
     .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; background: #29364a; color: white; padding: 10px 14px; border-radius: 8px; font-size: 10px; box-shadow: var(--shadow); transition: opacity .2s, transform .2s; z-index: 40; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
     .hidden-file { display: none; }
@@ -248,7 +250,6 @@
       .add-instrument-row .primary-button { grid-column: 1 / -1; }
       .catalogue-row { grid-template-columns: 18px minmax(60px, .65fr) minmax(80px, 1.1fr) 76px auto; gap: 4px; padding: 6px; }
     }
-
 
     /* Keep part names and instrument chips on one line. When the available
        viewport is too narrow, the assignment table scrolls horizontally rather
@@ -322,7 +323,6 @@
       #pdfPrintRoot .pdf-empty { padding: 14pt; color: #8994a5; text-align: center; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     }
-
 
     /* Stage Plan workspace */
     .workspace-tabs { display:flex; gap:4px; margin:0 0 12px; padding:4px; width:max-content; max-width:100%; border:1px solid var(--line); border-radius:10px; background:#eef1f6; }
@@ -509,6 +509,7 @@
             <div class="save-status" id="saveStatus"><span class="save-dot"></span><span id="saveText">Saved</span></div>
             <button class="rehearsal-button" id="rehearsalModeButton" type="button">♫ &nbsp; Plan rehearsal</button>
             <button class="outline-button" id="manageInstrumentsButton" type="button">Manage instruments <span class="button-count" id="instrumentCount">0</span></button>
+            <button class="outline-button" id="templatesButton" type="button">Templates</button>
             <button class="outline-button" id="exportPdfButton" type="button">↓ &nbsp; Export PDF</button>
             <button class="outline-button" id="exportStagePdfButton" type="button" hidden>↓ &nbsp; Export PDF</button>
             <button class="quiet-button" id="exportButton" type="button">↓ &nbsp; Backup</button>
@@ -613,24 +614,22 @@
           <select class="catalogue-input" id="newInstrumentShape" aria-label="Stage representation"><option value="rectangle">Rectangle</option><option value="circle">Circle</option><option value="tabletop">On trap table</option></select>
           <button class="primary-button" type="submit">Add instrument</button>
         </form>
-        <div class="catalogue-tools">
-          
-          <div class="catalogue-tools-actions">
-            <button class="catalogue-tool-button" id="exportInstrumentCatalogueButton" type="button">↓ Export list</button>
-            <button class="catalogue-tool-button" id="importInstrumentCatalogueButton" type="button">↑ Import list</button>
-          </div>
-        </div>
-        <div class="catalogue-import-options" id="catalogueImportOptions" hidden>
-          <div class="catalogue-import-title">Import instrument catalogue</div>
-          <div class="catalogue-import-summary" id="catalogueImportSummary"></div>
-          <div class="catalogue-import-note" id="catalogueImportNote"></div>
-          <div class="catalogue-import-actions">
-            <button class="primary-button" id="mergeInstrumentCatalogueButton" type="button">Merge new instruments</button>
-            <button class="outline-button" id="replaceInstrumentCatalogueButton" type="button">Replace current list</button>
-            <button class="catalogue-tool-button" id="cancelInstrumentCatalogueImportButton" type="button">Cancel</button>
-          </div>
-        </div>
         <div class="catalogue-list" id="catalogueList"></div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="templateModal" role="dialog" aria-modal="true" aria-labelledby="templateModalTitle">
+    <div class="modal template-library-modal">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="templateModalTitle">Template Library</div>
+          <div class="modal-subtitle">Loading a template replaces your current project and instrument catalogue.</div>
+        </div>
+        <button class="modal-close" id="closeTemplateModal" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="template-library-status" id="templateLibraryStatus" role="status" aria-live="polite">Preparing templates…</div>
+        <div class="template-list" id="templateList"></div>
       </div>
     </div>
   </div>
@@ -641,7 +640,6 @@
     </div>
   </div>
   <input class="hidden-file" id="importFileInput" type="file" accept="application/json,.json">
-  <input class="hidden-file" id="importInstrumentCatalogueFileInput" type="file" accept="application/json,.json">
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="autocomplete-popup" id="instrumentAutocomplete" role="listbox" aria-label="Suggestions"></div>
   <div id="pdfPrintRoot" aria-hidden="true"></div>
@@ -755,7 +753,6 @@
       let autocompleteIndex = 0;
       let autocompleteType = null;
       let suppressPickerFocus = false;
-      let pendingInstrumentImport = null;
       // Rehearsal selections are intentionally temporary and are never written to localStorage.
       let rehearsalMode = false;
       let rehearsalSelectedPieces = new Set();
@@ -1412,7 +1409,6 @@
       }
       function closeInstrumentModal() {
         $('#instrumentModal').classList.remove('open');
-        cancelInstrumentCatalogueImport();
       }
       function renderCatalogue(focusInstrumentId = null, focusTarget = 'abbreviation') {
         const list = $('#catalogueList');
@@ -1535,126 +1531,6 @@
         state.projects.forEach(project => { project.pieces.forEach(piece => piece.parts.forEach(part => { part.instruments = part.instruments.filter(id => id !== instrumentId); })); project.manualStageObjects = (project.manualStageObjects || []).filter(object => object.instrumentId !== instrumentId); (project.trapTables || []).forEach(table => { table.items = getTrapTableItems(table).filter(entry => entry.instrumentId !== instrumentId); }); });
         saveState(); renderCatalogue(); renderHeaderCounts(); renderTable(); renderRehearsalPanel();
       }
-      function downloadJsonFile(payload, filename) {
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = filename;
-        document.body.appendChild(anchor);
-        anchor.click();
-        anchor.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
-      function exportInstrumentCatalogue() {
-        const payload = {
-          app: 'Logisticks Instrument Catalogue',
-          formatVersion: 1,
-          exportedAt: new Date().toISOString(),
-          instruments: state.instruments.map(item => ({ abbreviation: item.abbreviation, fullName: item.fullName, shape: item.shape || 'rectangle', widthM: item.widthM, depthM: item.depthM, diameterIn: item.diameterIn, x: item.x, y: item.y, rotation: item.rotation }))
-        };
-        downloadJsonFile(payload, `logisticks-instruments-${new Date().toISOString().slice(0, 10)}.json`);
-        showToast('Instrument catalogue exported.');
-      }
-      function parseInstrumentCatalogue(raw) {
-        let source;
-        if (Array.isArray(raw)) source = raw;
-        else if (raw && ['Logisticks Instrument Catalogue', 'Percussion Planner Instrument Catalogue'].includes(raw.app) && Array.isArray(raw.instruments)) source = raw.instruments;
-        else throw new Error('This is not a valid instrument catalogue file. Choose a catalogue exported by Logisticks.');
-        const seen = new Set();
-        return source.map((entry, index) => {
-          if (!entry || typeof entry !== 'object') throw new Error(`Instrument ${index + 1} is not valid.`);
-          const abbreviation = cleanText(entry.abbreviation);
-          const fullName = cleanText(entry.fullName ?? entry.name);
-          if (!abbreviation || !fullName) throw new Error(`Instrument ${index + 1} must have both an abbreviation and a full name.`);
-          const key = normalizeAbbreviation(abbreviation);
-          if (seen.has(key)) throw new Error(`The file contains duplicate abbreviation “${abbreviation}”. Abbreviations must be unique.`);
-          seen.add(key);
-          const shape = entry.shape === 'circle' ? 'circle' : entry.shape === 'tabletop' ? 'tabletop' : 'rectangle';
-          const defaults = defaultInstrumentStageFields(shape);
-          return { abbreviation, fullName, shape, widthM: Math.max(.1, numberOr(entry.widthM, defaults.widthM ?? 1.5)), depthM: Math.max(.1, numberOr(entry.depthM, defaults.depthM ?? .75)), diameterIn: Math.max(6, numberOr(entry.diameterIn, defaults.diameterIn ?? 32)), x: Number.isFinite(Number(entry.x)) && entry.x !== null ? Number(entry.x) : null, y: Number.isFinite(Number(entry.y)) && entry.y !== null ? Number(entry.y) : null, rotation: numberOr(entry.rotation, 0) };
-        });
-      }
-      function importInstrumentCatalogue(file) {
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const instruments = parseInstrumentCatalogue(JSON.parse(String(reader.result)));
-            pendingInstrumentImport = { instruments, fileName: file.name };
-            const currentByKey = new Map(state.instruments.map(item => [normalizeAbbreviation(item.abbreviation), item]));
-            const duplicates = instruments.filter(item => currentByKey.has(normalizeAbbreviation(item.abbreviation)));
-            const conflictingNames = duplicates.filter(item => currentByKey.get(normalizeAbbreviation(item.abbreviation)).fullName !== item.fullName);
-            const additions = instruments.length - duplicates.length;
-            $('#catalogueImportSummary').textContent = `${file.name}: ${instruments.length} instrument${instruments.length === 1 ? '' : 's'} found. ${additions} new; ${duplicates.length} abbreviation match${duplicates.length === 1 ? '' : 'es'} with the current catalogue.`;
-            $('#catalogueImportNote').textContent = conflictingNames.length
-              ? `Merge keeps the existing entry for ${conflictingNames.length} matching abbreviation${conflictingNames.length === 1 ? '' : 's'} with a different full name. Replace uses the imported names and order.`
-              : 'Merge appends new instruments in file order and keeps existing matching entries. Replace uses the file as the complete catalogue.';
-            $('#catalogueImportOptions').hidden = false;
-          } catch (error) {
-            alert(error.message || 'Could not read this instrument catalogue.');
-            cancelInstrumentCatalogueImport();
-          } finally {
-            $('#importInstrumentCatalogueFileInput').value = '';
-          }
-        };
-        reader.onerror = () => {
-          alert('Could not read this instrument catalogue file.');
-          $('#importInstrumentCatalogueFileInput').value = '';
-        };
-        reader.readAsText(file);
-      }
-      function cancelInstrumentCatalogueImport() {
-        pendingInstrumentImport = null;
-        const panel = $('#catalogueImportOptions');
-        if (panel) panel.hidden = true;
-      }
-      function applyInstrumentCatalogueImport(mode) {
-        if (!pendingInstrumentImport || !['merge', 'replace'].includes(mode)) return;
-        const incoming = pendingInstrumentImport.instruments;
-        const currentByKey = new Map(state.instruments.map(item => [normalizeAbbreviation(item.abbreviation), item]));
-        if (mode === 'merge') {
-          let added = 0;
-          let skipped = 0;
-          incoming.forEach(item => {
-            const key = normalizeAbbreviation(item.abbreviation);
-            if (currentByKey.has(key)) { skipped++; return; }
-            const addedItem = { id: makeId(), ...item };
-            state.instruments.push(addedItem);
-            currentByKey.set(key, addedItem);
-            added++;
-          });
-          cancelInstrumentCatalogueImport();
-          saveState(); renderCatalogue(); renderHeaderCounts(); renderTable(); renderRehearsalPanel();
-          showToast(`Added ${added} instrument${added === 1 ? '' : 's'}${skipped ? ` · skipped ${skipped} duplicate${skipped === 1 ? '' : 's'}` : ''}.`);
-          return;
-        }
-
-        const nextInstruments = incoming.map(item => {
-          const existing = currentByKey.get(normalizeAbbreviation(item.abbreviation));
-          return { id: existing?.id || makeId(), ...item };
-        });
-        const retainedIds = new Set(nextInstruments.map(item => item.id));
-        const removedIds = new Set(state.instruments.filter(item => !retainedIds.has(item.id)).map(item => item.id));
-        const removedAssignments = state.projects.reduce((total, project) => total + project.pieces.reduce((pieceTotal, piece) => pieceTotal + piece.parts.reduce((partTotal, part) => partTotal + part.instruments.filter(id => removedIds.has(id)).length, 0), 0), 0);
-        const removedCount = removedIds.size;
-        const warning = removedAssignments
-          ? ` ${removedAssignments} existing part-to-instrument selection${removedAssignments === 1 ? '' : 's'} use ${removedCount} instrument${removedCount === 1 ? '' : 's'} that are not in the imported list. Those selections will be removed.`
-          : '';
-        if (!confirm(`Replace the current catalogue with ${nextInstruments.length} imported instrument${nextInstruments.length === 1 ? '' : 's'}?${warning}`)) return;
-        state.instruments = nextInstruments;
-        const importedShapeById = new Map(nextInstruments.map(item => [item.id, item.shape]));
-        state.projects.forEach(project => {
-          project.manualStageObjects = (project.manualStageObjects || []).filter(object => importedShapeById.get(object.instrumentId) !== 'tabletop');
-          (project.trapTables || []).forEach(table => { table.items = getTrapTableItems(table).filter(entry => importedShapeById.get(entry.instrumentId) === 'tabletop'); });
-        });
-        if (removedIds.size) {
-          state.projects.forEach(project => { project.pieces.forEach(piece => piece.parts.forEach(part => { part.instruments = part.instruments.filter(id => !removedIds.has(id)); })); project.manualStageObjects = (project.manualStageObjects || []).filter(object => !removedIds.has(object.instrumentId)); (project.trapTables || []).forEach(table => { table.items = getTrapTableItems(table).filter(entry => !removedIds.has(entry.instrumentId)); }); });
-        }
-        cancelInstrumentCatalogueImport();
-        saveState(); renderCatalogue(); renderHeaderCounts(); renderTable(); renderRehearsalPanel();
-        showToast('Instrument catalogue replaced.');
-      }
       function buildPdfPrintView() {
         const project = activeProject();
         const playerCount = project.players.length;
@@ -1749,15 +1625,20 @@
         window.setTimeout(() => window.print(), 60);
       }
 
-      function exportBackup() {
+      function downloadBackupFile(filenamePrefix = 'logisticks-backup', notify = true) {
         const payload = JSON.stringify({ ...state, exportedAt: new Date().toISOString(), app: 'Logisticks' }, null, 2);
         const blob = new Blob([payload], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
         anchor.href = url;
-        anchor.download = `logisticks-backup-${new Date().toISOString().slice(0,10)}.json`;
-        document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
-        showToast('Backup exported.');
+        anchor.download = `${filenamePrefix}-${new Date().toISOString().slice(0,10)}.json`;
+        document.body.appendChild(anchor); anchor.click(); anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+        if (notify) showToast('Backup exported.');
+        return true;
+      }
+      function exportBackup() {
+        downloadBackupFile('logisticks-backup', true);
       }
       function importBackup(file) {
         if (!file) return;
@@ -1795,6 +1676,171 @@
       let stageUndoStack = [];
       let stageRedoStack = [];
       const STAGE_HISTORY_LIMIT = 80;
+
+      // Template files are ordinary Logisticks backup JSON files served from
+      // the repository's /templates folder. Empty Project remains available
+      // even when the hosted template library cannot be reached.
+      let templateLibrary = [];
+      let templateLibraryRequestId = 0;
+      function builtInEmptyTemplate() {
+        return {
+          id: 'empty-project',
+          name: 'Empty Project',
+          description: 'Start fresh with no pieces, players, instruments or stage objects.',
+          source: 'Built in',
+          state: normalizeState(freshState()),
+          error: ''
+        };
+      }
+      function renderTemplateLibrary() {
+        const list = $('#templateList');
+        if (!list) return;
+        list.innerHTML = templateLibrary.map(template => {
+          const ready = !!template.state && !template.error;
+          const badge = template.source || 'GitHub';
+          return `<article class="template-card">
+            <div class="template-card-copy">
+              <div class="template-card-title-row"><div class="template-card-title">${escapeHTML(template.name)}</div><span class="template-card-badge">${escapeHTML(badge)}</span></div>
+              <div class="template-card-description">${escapeHTML(template.description || '')}</div>
+              ${template.error ? `<div class="template-card-error">${escapeHTML(template.error)}</div>` : ''}
+            </div>
+            <button class="outline-button" type="button" data-load-template="${escapeHTML(template.id)}" ${ready ? '' : 'disabled'}>Load template</button>
+          </article>`;
+        }).join('');
+      }
+      function resolveTemplateFile(file) {
+        const base = new URL('templates/', window.location.href);
+        const url = new URL(String(file || ''), base);
+        if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname) || !/\.json$/i.test(url.pathname)) {
+          throw new Error('Template files must be JSON files inside the templates folder.');
+        }
+        return url.href;
+      }
+      async function openTemplateLibrary() {
+        $('#templateModal').classList.add('open');
+        const requestId = ++templateLibraryRequestId;
+        templateLibrary = [builtInEmptyTemplate()];
+        $('#templateLibraryStatus').textContent = 'Loading community templates from GitHub…';
+        renderTemplateLibrary();
+        try {
+          const manifestUrl = new URL('templates/manifest.json', window.location.href);
+          const response = await fetch(manifestUrl.href, { cache: 'no-store' });
+          if (!response.ok) throw new Error(`Could not load template manifest (HTTP ${response.status}).`);
+          const manifest = await response.json();
+          if (!manifest || !Array.isArray(manifest.templates)) throw new Error('The template manifest is not valid.');
+          const seenIds = new Set();
+          const entries = [];
+          for (const raw of manifest.templates.slice(0, 30)) {
+            const id = cleanText(raw?.id);
+            const name = cleanText(raw?.name);
+            const description = cleanText(raw?.description || '');
+            if (!/^[a-z0-9][a-z0-9-]{0,59}$/i.test(id) || !name || seenIds.has(id)) continue;
+            seenIds.add(id);
+            try {
+              entries.push({ id, name: name.slice(0, 100), description: description.slice(0, 300), url: resolveTemplateFile(raw.file) });
+            } catch (error) {
+              entries.push({ id, name: name.slice(0, 100), description: description.slice(0, 300), error: error.message });
+            }
+          }
+          const results = await Promise.all(entries.map(async entry => {
+            if (entry.error) return { entry, error: entry.error };
+            try {
+              const templateResponse = await fetch(entry.url, { cache: 'no-store' });
+              if (!templateResponse.ok) throw new Error(`Could not load template (HTTP ${templateResponse.status}).`);
+              const rawState = await templateResponse.json();
+              const normalized = normalizeState(rawState);
+              return { entry, state: normalized };
+            } catch (error) {
+              return { entry, error: error.message || 'Could not load this template.' };
+            }
+          }));
+          if (requestId !== templateLibraryRequestId) return;
+          for (const result of results) {
+            const { entry } = result;
+            const existing = templateLibrary.find(item => item.id === entry.id);
+            if (existing) {
+              // A repository copy can customise the built-in Empty Project;
+              // the local blank version remains available if fetching fails.
+              if (result.state) {
+                existing.name = entry.name;
+                existing.description = entry.description;
+                existing.state = result.state;
+                existing.source = 'GitHub';
+                existing.error = '';
+              } else if (result.error) {
+                existing.error = '';
+              }
+            } else {
+              templateLibrary.push({
+                id: entry.id,
+                name: entry.name,
+                description: entry.description,
+                source: 'GitHub',
+                state: result.state || null,
+                error: result.error || ''
+              });
+            }
+          }
+          const loadedRemoteCount = templateLibrary.filter(item => item.source === 'GitHub' && item.state).length;
+          const failedCount = results.filter(result => result.error).length;
+          if (entries.length === 0) {
+            $('#templateLibraryStatus').textContent = 'Only the built-in Empty Project is available. Add JSON templates to the repository to expand this library.';
+          } else {
+            $('#templateLibraryStatus').textContent = `${loadedRemoteCount} GitHub template${loadedRemoteCount === 1 ? '' : 's'} available${failedCount ? ` · ${failedCount} could not be loaded` : ''}.`;
+          }
+          renderTemplateLibrary();
+        } catch (error) {
+          if (requestId !== templateLibraryRequestId) return;
+          $('#templateLibraryStatus').textContent = 'Community templates could not be reached. The built-in Empty Project is still available.';
+          renderTemplateLibrary();
+          console.warn('Could not load the Logisticks template library:', error);
+        }
+      }
+      function closeTemplateLibrary() {
+        $('#templateModal').classList.remove('open');
+        templateLibraryRequestId++;
+      }
+      function applyTemplate(templateId) {
+        const template = templateLibrary.find(item => item.id === templateId);
+        if (!template?.state) return;
+        let replacement;
+        try {
+          replacement = normalizeState(JSON.parse(JSON.stringify(template.state)));
+        } catch (error) {
+          alert(`This template could not be used: ${error.message || 'Invalid template data.'}`);
+          return;
+        }
+        const instrumentLabel = `${replacement.instruments.length} instrument${replacement.instruments.length === 1 ? '' : 's'}`;
+        const projectLabel = `${replacement.projects.length} project${replacement.projects.length === 1 ? '' : 's'}`;
+        const accepted = confirm(`Load “${template.name}”?\n\nThis replaces your current ${projectLabel} and instrument catalogue (${instrumentLabel}). A full backup of your current Logisticks data will be downloaded first.`);
+        if (!accepted) return;
+        closeAutocomplete();
+        downloadBackupFile('logisticks-before-template-load', false);
+        resetRehearsalSelection();
+        state = replacement;
+        if (!state.activeProjectId) state.activeProjectId = state.projects[0].id;
+        stageSelectedPieceId = '';
+        stagePieceBoundary = null;
+        stageSelectedKeys.clear();
+        stagePrimaryKey = null;
+        stageZoom = 1;
+        stagePan = { x: 0, y: 0 };
+        stageInteraction = null;
+        stageTableDropTargetId = null;
+        stageUndoStack = [];
+        stageRedoStack = [];
+        if (typeof stageZoomLastWheelAt !== 'undefined') stageZoomLastWheelAt = 0;
+        if (typeof stageZoomLastDeltaAbs !== 'undefined') stageZoomLastDeltaAbs = 0;
+        if (typeof stageZoomLastDirection !== 'undefined') stageZoomLastDirection = 0;
+        if (typeof stageZoomMomentumUntil !== 'undefined') stageZoomMomentumUntil = 0;
+        saveState();
+        renderAll();
+        renderCatalogue();
+        renderRehearsalPanel();
+        if (activeWorkspaceView === 'stage') renderStage();
+        closeTemplateLibrary();
+        showToast(`Loaded “${template.name}”. A backup was downloaded.`);
+      }
 
       function ensurePlayerColors(project = activeProject()) {
         if (!project) return;
@@ -3684,22 +3730,27 @@
         saveState();
       });
       $('#manageInstrumentsButton').addEventListener('click', openInstrumentModal);
+      $('#templatesButton').addEventListener('click', openTemplateLibrary);
+      $('#closeTemplateModal').addEventListener('click', closeTemplateLibrary);
+      $('#templateModal').addEventListener('click', event => { if (event.target === $('#templateModal')) closeTemplateLibrary(); });
+      $('#templateList').addEventListener('click', event => {
+        const button = event.target.closest('[data-load-template]');
+        if (button && !button.disabled) applyTemplate(button.dataset.loadTemplate);
+      });
       $('#closeInstrumentModal').addEventListener('click', closeInstrumentModal);
       $('#instrumentModal').addEventListener('click', event => { if (event.target === $('#instrumentModal')) closeInstrumentModal(); });
       $('#addInstrumentForm').addEventListener('submit', event => { event.preventDefault(); addInstrument($('#newInstrumentAbbreviation').value, $('#newInstrumentFullName').value, $('#newInstrumentShape').value); });
-      $('#exportInstrumentCatalogueButton').addEventListener('click', exportInstrumentCatalogue);
-      $('#importInstrumentCatalogueButton').addEventListener('click', () => $('#importInstrumentCatalogueFileInput').click());
-      $('#importInstrumentCatalogueFileInput').addEventListener('change', event => importInstrumentCatalogue(event.target.files?.[0]));
-      $('#mergeInstrumentCatalogueButton').addEventListener('click', () => applyInstrumentCatalogueImport('merge'));
-      $('#replaceInstrumentCatalogueButton').addEventListener('click', () => applyInstrumentCatalogueImport('replace'));
-      $('#cancelInstrumentCatalogueImportButton').addEventListener('click', cancelInstrumentCatalogueImport);
       $('#exportButton').addEventListener('click', exportBackup);
       $('#exportPdfButton').addEventListener('click', exportTablePdf);
       window.addEventListener('beforeprint', () => { if (!$('#pdfPrintRoot').innerHTML.trim()) buildPdfPrintView(); });
       window.addEventListener('afterprint', () => { $('#pdfPrintRoot').innerHTML = ''; });
       $('#importButton').addEventListener('click', () => $('#importFileInput').click());
       $('#importFileInput').addEventListener('change', event => importBackup(event.target.files?.[0]));
-      document.addEventListener('keydown', event => { if (event.key === 'Escape' && $('#instrumentModal').classList.contains('open')) closeInstrumentModal(); });
+      document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        if ($('#instrumentModal').classList.contains('open')) closeInstrumentModal();
+        if ($('#templateModal').classList.contains('open')) closeTemplateLibrary();
+      });
 
       // Table edits and actions
       const table = $('#plannerTable');
