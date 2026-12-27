@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "activeProjectId": "empty-project",
+  "instruments": [],
+  "projects": [
+    {
+      "id": "empty-project",
+      "title": "New concert",
+      "players": [],
+      "pieces": [],
+      "stageWidthM": 12,
+      "stageDepthM": 8,
+      "stageNotes": "",
+      "manualStageObjects": [],
+      "trapTables": [],
+      "stageObjectOrder": []
+    }
+  ]
+}
