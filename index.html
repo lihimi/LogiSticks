@@ -195,6 +195,15 @@
     .modal-subtitle { color: #8f99a9; font-size: 10px; margin-top: 5px; }
     .modal-close { border: 0; background: transparent; color: #929cac; font-size: 20px; padding: 0 2px; }
     .modal-body { padding: 17px 22px 22px; }
+    .overwrite-modal-backdrop { z-index: 40; }
+    .overwrite-modal { width: min(460px, 100%); }
+    .overwrite-message { margin: 0; color: #647084; font-size: 12px; line-height: 1.55; }
+    .overwrite-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 21px; }
+    .overwrite-actions button { min-height: 34px; }
+    @media (max-width: 520px) {
+      .overwrite-actions { display: grid; grid-template-columns: 1fr; }
+      .overwrite-actions button { width: 100%; }
+    }
     .add-instrument-row { display: grid; grid-template-columns: minmax(100px, .7fr) minmax(140px, 1.1fr) 110px auto; gap: 7px; margin-bottom: 15px; }
     .catalogue-input { flex: 1; min-width: 0; border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 11px; outline: 0; font-size: 11px; }
     .catalogue-input:focus { border-color: #aab8d2; box-shadow: 0 0 0 2px rgba(80,105,167,.08); }
@@ -630,6 +639,22 @@
       <div class="modal-body">
         <div class="template-library-status" id="templateLibraryStatus" role="status" aria-live="polite">Preparing templates…</div>
         <div class="template-list" id="templateList"></div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop overwrite-modal-backdrop" id="overwriteModal" role="dialog" aria-modal="true" aria-labelledby="overwriteDialogTitle" aria-describedby="overwriteDialogMessage">
+    <div class="modal overwrite-modal">
+      <div class="modal-header">
+        <div class="modal-title" id="overwriteDialogTitle">Replace current data?</div>
+        <button class="modal-close" id="closeOverwriteModal" type="button" aria-label="Cancel">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="overwrite-message" id="overwriteDialogMessage">The current projects and instrument catalogue will be replaced.</p>
+        <div class="overwrite-actions">
+          <button class="outline-button" id="overwriteCancelButton" type="button">Cancel</button>
+          <button class="outline-button" id="overwriteBackupButton" type="button">Backup and Override</button>
+          <button class="primary-button" id="overwriteReplaceButton" type="button">Override</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1640,22 +1665,28 @@
       function exportBackup() {
         downloadBackupFile('logisticks-backup', true);
       }
-      function importBackup(file) {
+      async function importBackup(file) {
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = () => {
+        reader.onload = async () => {
           try {
             const imported = normalizeState(JSON.parse(String(reader.result)));
-            if (!confirm(`Import this planner backup, including its active project and ${imported.instruments.length} instrument${imported.instruments.length === 1 ? '' : 's'}? This replaces the data currently stored in this browser.`)) return;
-            resetRehearsalSelection();
-            state = imported;
-            if (!state.activeProjectId) state.activeProjectId = state.projects[0].id;
-            saveState(); renderAll(); renderCatalogue(); showToast('Backup imported.');
+            const choice = await requestOverwriteChoice(
+              'Restore project?',
+              'Restoring this backup will replace all current projects and the instrument catalogue with the contents of the selected file.'
+            );
+            if (choice === 'cancel') return;
+            if (choice === 'backup') downloadBackupFile('logisticks-before-restore', false);
+            replaceCurrentState(imported);
+            showToast(choice === 'backup' ? 'Backup restored. A backup of the previous data was downloaded.' : 'Backup restored.');
           } catch (error) {
             alert(error.message || 'Could not read this backup file.');
           } finally { $('#importFileInput').value = ''; }
         };
-        reader.onerror = () => alert('Could not read this file.');
+        reader.onerror = () => {
+          alert('Could not read this file.');
+          $('#importFileInput').value = '';
+        };
         reader.readAsText(file);
       }
 
@@ -1676,6 +1707,55 @@
       let stageUndoStack = [];
       let stageRedoStack = [];
       const STAGE_HISTORY_LIMIT = 80;
+
+      let overwriteDialogResolver = null;
+      function requestOverwriteChoice(title, message) {
+        return new Promise(resolve => {
+          if (overwriteDialogResolver) {
+            const previousResolve = overwriteDialogResolver;
+            overwriteDialogResolver = null;
+            previousResolve('cancel');
+          }
+          $('#overwriteDialogTitle').textContent = title;
+          $('#overwriteDialogMessage').textContent = message;
+          overwriteDialogResolver = resolve;
+          $('#overwriteModal').classList.add('open');
+          $('#overwriteCancelButton').focus();
+        });
+      }
+      function finishOverwriteDialog(choice = 'cancel') {
+        const backdrop = $('#overwriteModal');
+        if (!backdrop.classList.contains('open')) return;
+        backdrop.classList.remove('open');
+        const resolve = overwriteDialogResolver;
+        overwriteDialogResolver = null;
+        if (resolve) resolve(choice);
+      }
+      function replaceCurrentState(replacement) {
+        closeAutocomplete();
+        resetRehearsalSelection();
+        state = replacement;
+        if (!state.activeProjectId) state.activeProjectId = state.projects[0].id;
+        stageSelectedPieceId = '';
+        stagePieceBoundary = null;
+        stageSelectedKeys.clear();
+        stagePrimaryKey = null;
+        stageZoom = 1;
+        stagePan = { x: 0, y: 0 };
+        stageInteraction = null;
+        stageTableDropTargetId = null;
+        stageUndoStack = [];
+        stageRedoStack = [];
+        if (typeof stageZoomLastWheelAt !== 'undefined') stageZoomLastWheelAt = 0;
+        if (typeof stageZoomLastDeltaAbs !== 'undefined') stageZoomLastDeltaAbs = 0;
+        if (typeof stageZoomLastDirection !== 'undefined') stageZoomLastDirection = 0;
+        if (typeof stageZoomMomentumUntil !== 'undefined') stageZoomMomentumUntil = 0;
+        saveState();
+        renderAll();
+        renderCatalogue();
+        renderRehearsalPanel();
+        if (activeWorkspaceView === 'stage') renderStage();
+      }
 
       // Template files are ordinary Logisticks backup JSON files served from
       // the repository's /templates folder. Empty Project remains available
@@ -1800,7 +1880,7 @@
         $('#templateModal').classList.remove('open');
         templateLibraryRequestId++;
       }
-      function applyTemplate(templateId) {
+      async function applyTemplate(templateId) {
         const template = templateLibrary.find(item => item.id === templateId);
         if (!template?.state) return;
         let replacement;
@@ -1810,36 +1890,17 @@
           alert(`This template could not be used: ${error.message || 'Invalid template data.'}`);
           return;
         }
-        const instrumentLabel = `${replacement.instruments.length} instrument${replacement.instruments.length === 1 ? '' : 's'}`;
-        const projectLabel = `${replacement.projects.length} project${replacement.projects.length === 1 ? '' : 's'}`;
-        const accepted = confirm(`Load “${template.name}”?\n\nThis replaces your current ${projectLabel} and instrument catalogue (${instrumentLabel}). A full backup of your current Logisticks data will be downloaded first.`);
-        if (!accepted) return;
-        closeAutocomplete();
-        downloadBackupFile('logisticks-before-template-load', false);
-        resetRehearsalSelection();
-        state = replacement;
-        if (!state.activeProjectId) state.activeProjectId = state.projects[0].id;
-        stageSelectedPieceId = '';
-        stagePieceBoundary = null;
-        stageSelectedKeys.clear();
-        stagePrimaryKey = null;
-        stageZoom = 1;
-        stagePan = { x: 0, y: 0 };
-        stageInteraction = null;
-        stageTableDropTargetId = null;
-        stageUndoStack = [];
-        stageRedoStack = [];
-        if (typeof stageZoomLastWheelAt !== 'undefined') stageZoomLastWheelAt = 0;
-        if (typeof stageZoomLastDeltaAbs !== 'undefined') stageZoomLastDeltaAbs = 0;
-        if (typeof stageZoomLastDirection !== 'undefined') stageZoomLastDirection = 0;
-        if (typeof stageZoomMomentumUntil !== 'undefined') stageZoomMomentumUntil = 0;
-        saveState();
-        renderAll();
-        renderCatalogue();
-        renderRehearsalPanel();
-        if (activeWorkspaceView === 'stage') renderStage();
+        const choice = await requestOverwriteChoice(
+          'Load template?',
+          `Loading “${template.name}” will replace all current projects and the instrument catalogue with the contents of this template.`
+        );
+        if (choice === 'cancel') return;
+        if (choice === 'backup') downloadBackupFile('logisticks-before-template-load', false);
+        replaceCurrentState(replacement);
         closeTemplateLibrary();
-        showToast(`Loaded “${template.name}”. A backup was downloaded.`);
+        showToast(choice === 'backup'
+          ? `Loaded “${template.name}”. A backup of the previous data was downloaded.`
+          : `Loaded “${template.name}”.`);
       }
 
       function ensurePlayerColors(project = activeProject()) {
@@ -2019,7 +2080,11 @@
           item.playerColors = eligible.map(id => playersById.get(id)?.color).filter(isColor);
         });
         const tables = (project.trapTables || []).map(table => {
-          const contents = getTrapTableItems(table).map(entry => {
+          // Tabletop instruments belong on the stage only while they are used
+          // by at least one part somewhere in this project. Keep dormant table
+          // placements in the saved project so they can reappear if the
+          // instrument is assigned again later, but do not render them now.
+          const contents = getTrapTableItems(table).filter(entry => used.has(entry.instrumentId)).map(entry => {
             const instrument = state.instruments.find(item => item.id === entry.instrumentId);
             return instrument && instrument.shape === 'tabletop' ? { ...instrument, instanceId: entry.id } : null;
           }).filter(Boolean);
@@ -2746,9 +2811,13 @@
       function renderStageCatalogueOptions() {
         if (stageObjectModalMode === 'table-contents') { renderTrapTableContentsOptions(); return; }
         const query = cleanText($('#stageObjectSearch').value).toLocaleLowerCase();
-        // The normal Add stage object catalogue is also the duplication path for
-        // tabletop instruments: choosing one creates another physical copy.
-        const filtered = state.instruments.filter(item => !query || item.abbreviation.toLocaleLowerCase().includes(query) || item.fullName.toLocaleLowerCase().includes(query));
+        const usedIds = stageUsedInstrumentIds();
+        // Only offer tabletop instruments that are used by at least one part.
+        // Non-tabletop manual stage objects retain their existing behaviour.
+        const filtered = state.instruments.filter(item =>
+          (item.shape !== 'tabletop' || usedIds.has(item.id)) &&
+          (!query || item.abbreviation.toLocaleLowerCase().includes(query) || item.fullName.toLocaleLowerCase().includes(query))
+        );
         $('#stageObjectModalExtra').innerHTML = '<div class="stage-modal-extra"><button type="button" class="stage-catalogue-option" data-add-empty-trap-table><span><strong>＋ Add table</strong><br><small>Create a project-wide table on the stage.</small></span><small>0.75 × 0.75 m</small></button></div>';
         $('#stageCatalogueResults').innerHTML = filtered.length
           ? filtered.map(item => `<button type="button" class="stage-catalogue-option" data-add-manual-instrument="${escapeHTML(item.id)}"><span><strong>${escapeHTML(item.abbreviation || '—')}</strong><br><small>${escapeHTML(item.fullName)}</small></span><small>${item.shape === 'tabletop' ? 'On trap table · Add copy' : item.shape === 'circle' ? `Circle · ${Math.round(item.diameterIn || 32)}″` : `Rectangle · ${(item.widthM || 1.5).toFixed(2)} × ${(item.depthM || .75).toFixed(2)} m`}</small></button>`).join('')
@@ -2885,6 +2954,10 @@
         const instrument = state.instruments.find(item => item.id === instrumentId && item.shape === 'tabletop');
         if (!instrument) return;
         const project = activeProject();
+        if (!stageUsedInstrumentIds(project).has(instrumentId)) {
+          showToast('This tabletop instrument is not used in any part of the project.');
+          return;
+        }
         ensureAutomaticInstrumentPositions();
         const before = stageSnapshot();
         const selectedTableId = stagePrimaryKey?.startsWith('table:') ? stagePrimaryKey.slice(6) : null;
@@ -3737,6 +3810,21 @@
         const button = event.target.closest('[data-load-template]');
         if (button && !button.disabled) applyTemplate(button.dataset.loadTemplate);
       });
+      $('#closeOverwriteModal').addEventListener('click', () => finishOverwriteDialog('cancel'));
+      $('#overwriteCancelButton').addEventListener('click', () => finishOverwriteDialog('cancel'));
+      $('#overwriteBackupButton').addEventListener('click', () => finishOverwriteDialog('backup'));
+      $('#overwriteReplaceButton').addEventListener('click', () => finishOverwriteDialog('override'));
+      $('#overwriteModal').addEventListener('click', event => {
+        if (event.target === $('#overwriteModal')) finishOverwriteDialog('cancel');
+      });
+      // Enter confirms the destructive action directly; Escape and the close
+      // control remain mapped to Cancel.
+      $('#overwriteModal').addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || !$('#overwriteModal').classList.contains('open')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        finishOverwriteDialog('override');
+      });
       $('#closeInstrumentModal').addEventListener('click', closeInstrumentModal);
       $('#instrumentModal').addEventListener('click', event => { if (event.target === $('#instrumentModal')) closeInstrumentModal(); });
       $('#addInstrumentForm').addEventListener('submit', event => { event.preventDefault(); addInstrument($('#newInstrumentAbbreviation').value, $('#newInstrumentFullName').value, $('#newInstrumentShape').value); });
@@ -3748,6 +3836,7 @@
       $('#importFileInput').addEventListener('change', event => importBackup(event.target.files?.[0]));
       document.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;
+        if ($('#overwriteModal').classList.contains('open')) { finishOverwriteDialog('cancel'); return; }
         if ($('#instrumentModal').classList.contains('open')) closeInstrumentModal();
         if ($('#templateModal').classList.contains('open')) closeTemplateLibrary();
       });
