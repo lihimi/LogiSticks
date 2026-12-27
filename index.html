@@ -1238,7 +1238,7 @@
             const pieceSelected = rehearsalSelectedPieces.has(piece.id);
             const pieceCell = rehearsalMode
               ? `<td class="piece-cell ${pieceSelected ? 'rehearsal-piece-selected' : ''}" rowspan="${rowCount}" data-select-piece="${escapeHTML(piece.id)}" role="button" tabindex="0" aria-pressed="${pieceSelected}" title="Click to ${pieceSelected ? 'deselect' : 'select'} this piece"><div class="piece-wrap"><span class="rehearsal-piece-label">${escapeHTML(piece.name || 'Untitled piece')}</span>${pieceSelected ? '<span class="rehearsal-selection-pill">Selected</span>' : ''}</div></td>`
-              : `<td class="piece-cell" rowspan="${rowCount}"><div class="piece-wrap"><button class="row-drag-handle" type="button" draggable="true" data-drag-piece="${escapeHTML(piece.id)}" aria-label="Reorder piece ${escapeHTML(piece.name || 'Untitled piece')}" title="Drag to reorder this piece">⠿</button><textarea class="piece-name table-wrap-input" data-piece-name="${escapeHTML(piece.id)}" placeholder="Piece name" aria-label="Piece name" maxlength="140" rows="1">${escapeHTML(piece.name)}</textarea><button class="cell-delete" type="button" data-delete-piece="${escapeHTML(piece.id)}" tabindex="-1" title="Delete piece" aria-label="Delete piece">×</button></div></td>`;
+              : `<td class="piece-cell" rowspan="${rowCount}"><div class="piece-wrap"><button class="row-drag-handle" type="button" tabindex="-1" draggable="true" data-drag-piece="${escapeHTML(piece.id)}" aria-label="Reorder piece ${escapeHTML(piece.name || 'Untitled piece')}" title="Drag to reorder this piece">⠿</button><textarea class="piece-name table-wrap-input" data-piece-name="${escapeHTML(piece.id)}" placeholder="Piece name" aria-label="Piece name" maxlength="140" rows="1">${escapeHTML(piece.name)}</textarea><button class="cell-delete" type="button" data-delete-piece="${escapeHTML(piece.id)}" tabindex="-1" title="Delete piece" aria-label="Delete piece">×</button></div></td>`;
             if (piece.parts.length) {
               return piece.parts.map((part, index) => {
                 const first = index === 0;
@@ -1248,7 +1248,7 @@
                 const descriptionMarkup = cleanText(part.description)
                   ? `<textarea class="part-description table-wrap-input" data-part-description="${partKey}" placeholder="Part explanation" aria-label="Explanation for ${escapeHTML(part.name || 'part')}" maxlength="1200" rows="1">${escapeHTML(part.description)}</textarea>`
                   : `<button class="part-add-description" type="button" data-add-part-description="${partKey}" title="Add an explanation below this part name">＋ Add explanation</button>`;
-                row += `<td><div class="part-wrap">${rehearsalMode ? '' : `<button class="row-drag-handle" type="button" draggable="true" data-drag-part="${partKey}" aria-label="Reorder part ${escapeHTML(part.name || 'Unnamed part')}" title="Drag to reorder this part">⠿</button>`}<div class="part-fields"><textarea class="part-name table-wrap-input" wrap="off" data-part-name="${partKey}" placeholder="Part name" aria-label="Part name" title="Type ( at the end to add an explanation · Cmd/Ctrl + Backspace to delete this part" maxlength="100" rows="1">${escapeHTML(part.name)}</textarea>${descriptionMarkup}</div></div></td>`;
+                row += `<td><div class="part-wrap">${rehearsalMode ? '' : `<button class="row-drag-handle" type="button" tabindex="-1" draggable="true" data-drag-part="${partKey}" aria-label="Reorder part ${escapeHTML(part.name || 'Unnamed part')}" title="Drag to reorder this part">⠿</button>`}<div class="part-fields"><textarea class="part-name table-wrap-input" wrap="off" data-part-name="${partKey}" placeholder="Part name" aria-label="Part name" title="Type ( at the end to add an explanation · Cmd/Ctrl + Backspace to delete this part" maxlength="100" rows="1">${escapeHTML(part.name)}</textarea>${descriptionMarkup}</div></div></td>`;
                 const chosenInstruments = state.instruments.filter(instrument => part.instruments.includes(instrument.id));
                 row += `<td class="instrument-cell"><div class="instrument-editor">${chosenInstruments.map(instrument => {
                   const instrumentId = instrument.id;
@@ -4300,6 +4300,50 @@
               previousPieceLastCell.focus();
               return;
             }
+          }
+        }
+
+        // Tab from an instrument entry moves horizontally into the first
+        // player column for the same piece, even when this is not its first part row.
+        if (!rehearsalMode && event.key === 'Tab' && !event.shiftKey && target.matches('[data-add-instrument]')) {
+          const [pieceId] = target.dataset.addInstrument.split('|');
+          const firstPlayer = activeProject().players[0];
+          if (firstPlayer) {
+            const nextColumn = [...table.querySelectorAll('[data-assignment]')]
+              .find(input => input.dataset.assignment === `${pieceId}|${firstPlayer.id}` && !input.disabled);
+            if (nextColumn) {
+              event.preventDefault();
+              if (autocompleteInput === target) closeAutocomplete();
+              nextColumn.focus();
+              return;
+            }
+          }
+        }
+
+        // Shift+Tab from a part-name field returns to the title of the same piece.
+        if (!rehearsalMode && event.key === 'Tab' && event.shiftKey && target.matches('[data-part-name]')) {
+          const [pieceId] = target.dataset.partName.split('|');
+          const pieceTitle = [...table.querySelectorAll('[data-piece-name]')]
+            .find(input => input.dataset.pieceName === pieceId);
+          if (pieceTitle) {
+            event.preventDefault();
+            if (autocompleteInput) closeAutocomplete();
+            pieceTitle.focus();
+            return;
+          }
+        }
+
+        // Shift+Tab from an instrument entry moves back to the part-name field
+        // in the same row, keeping navigation within the same part.
+        if (!rehearsalMode && event.key === 'Tab' && event.shiftKey && target.matches('[data-add-instrument]')) {
+          const [pieceId, partId] = target.dataset.addInstrument.split('|');
+          const previousColumn = [...table.querySelectorAll('[data-part-name]')]
+            .find(input => input.dataset.partName === `${pieceId}|${partId}`);
+          if (previousColumn) {
+            event.preventDefault();
+            if (autocompleteInput === target) closeAutocomplete();
+            previousColumn.focus();
+            return;
           }
         }
 
