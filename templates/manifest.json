@@ -7,7 +7,6 @@
       "description": "Start fresh with no pieces, players, instruments or stage objects.",
       "file": "empty-project.json"
     },
-    "templates": [
     {
       "id": "test",
       "name": "Test Project",
