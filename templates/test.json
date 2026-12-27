@@ -1,0 +1,444 @@
+{
+  "version": 1,
+  "activeProjectId": "d9d0b461-fd4d-4472-9a2b-ef58ad2b1dbe",
+  "instruments": [
+    {
+      "id": "4c893168-e4d1-494d-9d74-c8b1f68943e0",
+      "abbreviation": "Timp",
+      "fullName": "Timpani",
+      "shape": "rectangle",
+      "widthM": 2.1734797954559326,
+      "depthM": 1.7831602096557617,
+      "diameterIn": 32,
+      "x": -3.3490296602249146,
+      "y": 1.3231003522872924,
+      "rotation": 0
+    },
+    {
+      "id": "44af2377-ac53-4633-8783-2e008e1fd476",
+      "abbreviation": "Vibes",
+      "fullName": "Vibraphone",
+      "shape": "rectangle",
+      "widthM": 1.5,
+      "depthM": 0.75,
+      "diameterIn": 32,
+      "x": 3.2344408966600895,
+      "y": -2.1130220192670826,
+      "rotation": -90
+    },
+    {
+      "id": "7a57f719-a2f1-4787-959b-d45caae805aa",
+      "abbreviation": "Glock",
+      "fullName": "Glockenspiel",
+      "shape": "rectangle",
+      "widthM": 0.9823634228305917,
+      "depthM": 0.4135139878431805,
+      "diameterIn": 32,
+      "x": 3.0538836300373076,
+      "y": -0.6685224682092666,
+      "rotation": -83.64776578407276
+    },
+    {
+      "id": "3a8d9555-ea7c-41d2-9967-e055bfad4ae9",
+      "abbreviation": "Tub",
+      "fullName": "Tubular Bells",
+      "shape": "rectangle",
+      "widthM": 0.6164546012878418,
+      "depthM": 0.3571646213531494,
+      "diameterIn": 32,
+      "x": 3.314875221252441,
+      "y": 0.045807821303605945,
+      "rotation": 0
+    },
+    {
+      "id": "0a526e02-dc12-4128-9788-e25b82b8e0f1",
+      "abbreviation": "Xylo",
+      "fullName": "Xylophone",
+      "shape": "rectangle",
+      "widthM": 1.6214272499874163,
+      "depthM": 0.6586195753819796,
+      "diameterIn": 32,
+      "x": 2.4714350938796996,
+      "y": 0.791882210224867,
+      "rotation": -45.75727128769063
+    },
+    {
+      "id": "e3afb24a-f604-47fd-a244-b6555d0a6017",
+      "abbreviation": "BD",
+      "fullName": "Bass Drum",
+      "shape": "rectangle",
+      "widthM": 0.7141250967979431,
+      "depthM": 1.542935848236084,
+      "diameterIn": 32,
+      "x": 0.18322158604860306,
+      "y": 1.771150827407837,
+      "rotation": 0
+    },
+    {
+      "id": "fb329e08-33a1-405b-91e9-0a35d5dad061",
+      "abbreviation": "DS",
+      "fullName": "Drumset",
+      "shape": "rectangle",
+      "widthM": 1.8959531784057617,
+      "depthM": 1.7627313137054443,
+      "diameterIn": 32,
+      "x": -1.2028706669807434,
+      "y": 1.7740177392959597,
+      "rotation": 0
+    },
+    {
+      "id": "94aae15c-3047-4bbb-a76d-8978d18d01a5",
+      "abbreviation": "SD",
+      "fullName": "Snare Drum",
+      "shape": "circle",
+      "widthM": 2.4508100748062134,
+      "depthM": 1.0146121382713318,
+      "diameterIn": 14,
+      "x": -1.262768880724907,
+      "y": 2.1495222017169,
+      "rotation": -1.9802004781261644
+    },
+    {
+      "id": "a0609585-6b7e-4e3e-92a7-d37c562ccc77",
+      "abbreviation": "MT",
+      "fullName": "Medium Tom",
+      "shape": "circle",
+      "widthM": 1.5,
+      "depthM": 0.75,
+      "diameterIn": 13,
+      "x": -0.5887808024883272,
+      "y": 1.4367775097489357,
+      "rotation": 0
+    },
+    {
+      "id": "9e600886-b4ed-4491-a345-b572ab0d424a",
+      "abbreviation": "LT",
+      "fullName": "Low Tom",
+      "shape": "circle",
+      "widthM": 1.5,
+      "depthM": 0.75,
+      "diameterIn": 14,
+      "x": -2.3698397397994997,
+      "y": 2.5248723506927493,
+      "rotation": 0
+    },
+    {
+      "id": "c8d0254a-f9df-4542-99e0-86c70e5973cf",
+      "abbreviation": "SC",
+      "fullName": "Suspended Cymbal",
+      "shape": "circle",
+      "widthM": 1.5,
+      "depthM": 0.75,
+      "diameterIn": 16,
+      "x": 1.4406386256217956,
+      "y": 0.9380955532193185,
+      "rotation": 0
+    },
+    {
+      "id": "a15e7220-5ec1-498d-b567-8a6209e7e939",
+      "abbreviation": "A2",
+      "fullName": "A due Cymbals",
+      "shape": "rectangle",
+      "widthM": 0.24170422554016113,
+      "depthM": 0.42665600776672363,
+      "diameterIn": 32,
+      "x": 2.877280902862549,
+      "y": 2.6035980939865113,
+      "rotation": -41.005966686607735
+    },
+    {
+      "id": "307e6695-4bb3-47b7-9ea1-0cbef14d1b19",
+      "abbreviation": "TAM",
+      "fullName": "Tam Tam",
+      "shape": "rectangle",
+      "widthM": 0.7808065637946129,
+      "depthM": 0.2082723617553711,
+      "diameterIn": 32,
+      "x": 1.5229325406253338,
+      "y": 2.8290585517883304,
+      "rotation": 0
+    },
+    {
+      "id": "70d7a001-36a5-4058-81ff-9f4d428b056c",
+      "abbreviation": "Tamb",
+      "fullName": "Tambourine",
+      "shape": "tabletop",
+      "widthM": 1.5,
+      "depthM": 0.75,
+      "diameterIn": 14,
+      "x": -1.9155794978141785,
+      "y": 2.4849445834755897,
+      "rotation": 0
+    },
+    {
+      "id": "fb4447e6-c81f-469f-ab54-14e1674255f9",
+      "abbreviation": "Bongos",
+      "fullName": "Bongos",
+      "shape": "rectangle",
+      "widthM": 0.3921010494232178,
+      "depthM": 0.20639491081237793,
+      "diameterIn": 32,
+      "x": 1.5515500497817991,
+      "y": 1.388560261726379,
+      "rotation": 0
+    },
+    {
+      "id": "46df22b0-3d06-4b72-9a68-8ce3c20be7f2",
+      "abbreviation": "Tri",
+      "fullName": "Triangle",
+      "shape": "tabletop",
+      "widthM": 1.5,
+      "depthM": 0.75,
+      "diameterIn": 32,
+      "x": -1.7861638069152832,
+      "y": 1.8522780656814573,
+      "rotation": 0
+    },
+    {
+      "id": "0f1ed99d-9b72-4071-9788-c211bf0bf58d",
+      "abbreviation": "FC",
+      "fullName": "Finger Cymbals",
+      "shape": "tabletop",
+      "widthM": 1.5,
+      "depthM": 0.75,
+      "diameterIn": 32,
+      "x": 3.4907196044921873,
+      "y": -1.022994732856751,
+      "rotation": 0
+    },
+    {
+      "id": "b46a4a12-ec21-44e7-8dca-eaeeac654ac5",
+      "abbreviation": "Guiro",
+      "fullName": "Guiro",
+      "shape": "tabletop",
+      "widthM": 1.5,
+      "depthM": 0.75,
+      "diameterIn": 32,
+      "x": 1.0379028558731078,
+      "y": 1.8931569099426273,
+      "rotation": 0
+    },
+    {
+      "id": "986ab9bb-f3e2-425c-b19d-5ec49efb98a9",
+      "abbreviation": "Rainstick",
+      "fullName": "Rainstick",
+      "shape": "tabletop",
+      "widthM": 1.5,
+      "depthM": 0.75,
+      "diameterIn": 32,
+      "x": 1.0550226688385012,
+      "y": 2.092645359039307,
+      "rotation": 0
+    },
+    {
+      "id": "2cf5bad3-ab79-4829-89be-62e619501495",
+      "abbreviation": "Wind",
+      "fullName": "Wind Chimes",
+      "shape": "rectangle",
+      "widthM": 0.7529263496398926,
+      "depthM": 0.15,
+      "diameterIn": 32,
+      "x": 2.358831562101841,
+      "y": 2.862827873229981,
+      "rotation": 0
+    },
+    {
+      "id": "75ded056-2004-482f-94b8-300a981bab80",
+      "abbreviation": "CB",
+      "fullName": "Cowbell",
+      "shape": "tabletop",
+      "widthM": 1.5,
+      "depthM": 0.75,
+      "diameterIn": 32,
+      "x": 1.0383999824523924,
+      "y": 1.6581000328063968,
+      "rotation": 0
+    }
+  ],
+  "projects": [
+    {
+      "id": "d9d0b461-fd4d-4472-9a2b-ef58ad2b1dbe",
+      "title": "BBR HoTH",
+      "players": [],
+      "pieces": [],
+      "stageWidthM": 9,
+      "stageDepthM": 6,
+      "stageNotes": "",
+      "manualStageObjects": [
+        {
+          "id": "fb86a947-e8fc-436d-844e-7d5f354e6980",
+          "instrumentId": "c8d0254a-f9df-4542-99e0-86c70e5973cf",
+          "abbreviation": "SC",
+          "fullName": "Suspended Cymbal",
+          "shape": "circle",
+          "x": -4.123803812789917,
+          "y": 1.9271468932151796,
+          "rotation": 0,
+          "widthM": 1.5,
+          "depthM": 0.75,
+          "diameterIn": 16
+        },
+        {
+          "id": "c1ad7714-d08d-4d23-896b-a410340532fe",
+          "instrumentId": "9e600886-b4ed-4491-a345-b572ab0d424a",
+          "abbreviation": "LT",
+          "fullName": "Low Tom",
+          "shape": "circle",
+          "x": 1.5512519720077513,
+          "y": 1.7242145183563231,
+          "rotation": 0,
+          "widthM": 1.5,
+          "depthM": 0.75,
+          "diameterIn": 14
+        },
+        {
+          "id": "6bc5b67f-e1e0-4d98-ac2d-bd227293476c",
+          "instrumentId": "c8d0254a-f9df-4542-99e0-86c70e5973cf",
+          "abbreviation": "SC",
+          "fullName": "Suspended Cymbal",
+          "shape": "circle",
+          "x": -1.74321695022583,
+          "y": 1.1660615617752077,
+          "rotation": 0,
+          "widthM": 1.5,
+          "depthM": 0.75,
+          "diameterIn": 16
+        }
+      ],
+      "trapTables": [
+        {
+          "id": "0434acc4-97b5-460f-963b-1a469fb28e18",
+          "name": "Trap table 1",
+          "x": -2.2957975679636,
+          "y": 2.0076164716482157,
+          "rotation": -90.20789383383271,
+          "widthM": 0.7157984256744385,
+          "depthM": 0.6703991532325744,
+          "items": [
+            {
+              "id": "4cd0b23f-24ee-42b3-a71c-8d00c1742ba9",
+              "instrumentId": "46df22b0-3d06-4b72-9a68-8ce3c20be7f2"
+            }
+          ]
+        },
+        {
+          "id": "f46663fe-cc45-4c1a-9013-24de8001d7d3",
+          "name": "Trap table 2",
+          "x": 3.584989303611219,
+          "y": -1.1235903051868088,
+          "rotation": -83.08501746414487,
+          "widthM": 0.7415201707844028,
+          "depthM": 0.7460828555837058,
+          "items": [
+            {
+              "id": "24a75675-889d-483f-9b81-04a1e4e24339",
+              "instrumentId": "0f1ed99d-9b72-4071-9788-c211bf0bf58d"
+            }
+          ]
+        },
+        {
+          "id": "0c2130c5-9667-4273-9c10-c93dae1cfcdc",
+          "name": "Trap table 3",
+          "x": 0.9389352778345348,
+          "y": 1.270865896865725,
+          "rotation": 0,
+          "widthM": 0.7369936473667622,
+          "depthM": 0.7662507832050323,
+          "items": [
+            {
+              "id": "ef740806-a64b-4e02-bd09-09b0d4051473",
+              "instrumentId": "75ded056-2004-482f-94b8-300a981bab80"
+            },
+            {
+              "id": "52d62d14-f012-4f5a-a910-c16c915643d7",
+              "instrumentId": "46df22b0-3d06-4b72-9a68-8ce3c20be7f2"
+            },
+            {
+              "id": "045c1b6d-700e-4d80-918d-ff7d9a20de8b",
+              "instrumentId": "70d7a001-36a5-4058-81ff-9f4d428b056c"
+            }
+          ]
+        },
+        {
+          "id": "17d59ab8-8291-45b9-946d-7db3d2f9854a",
+          "name": "Trap table 4",
+          "x": -2.3054837250709532,
+          "y": 1.2820484900474542,
+          "rotation": 90.05189729863162,
+          "widthM": 0.6536180785281631,
+          "depthM": 0.6853282232833164,
+          "items": []
+        },
+        {
+          "id": "5369c323-aee0-4a01-b00d-33ac0dd181c9",
+          "name": "Trap table 6",
+          "x": 3.5222816276550293,
+          "y": 0.6309635019302366,
+          "rotation": 0,
+          "widthM": 0.75,
+          "depthM": 0.75,
+          "items": []
+        },
+        {
+          "id": "b9f84a16-682b-4c5a-b88a-e320b52cfcf3",
+          "name": "Trap table 5",
+          "x": 3.4050266790390022,
+          "y": 2.2235681974887846,
+          "rotation": -40.27581669427667,
+          "widthM": 0.75,
+          "depthM": 0.75,
+          "items": [
+            {
+              "id": "df46d73e-5d05-4a59-ac82-ba897d783c18",
+              "instrumentId": "986ab9bb-f3e2-425c-b19d-5ec49efb98a9"
+            },
+            {
+              "id": "04ef7281-b131-43e3-9233-9d127f26e1d5",
+              "instrumentId": "b46a4a12-ec21-44e7-8dca-eaeeac654ac5"
+            }
+          ]
+        },
+        {
+          "id": "2f06ce11-d41e-4109-8c5c-69e5b368b909",
+          "name": "Trap table 7",
+          "x": -4.081223363876342,
+          "y": 1.895386185646057,
+          "rotation": 0,
+          "widthM": 0.75,
+          "depthM": 0.75,
+          "items": []
+        }
+      ],
+      "stageObjectOrder": [
+        "auto:4c893168-e4d1-494d-9d74-c8b1f68943e0",
+        "auto:0a526e02-dc12-4128-9788-e25b82b8e0f1",
+        "auto:3a8d9555-ea7c-41d2-9967-e055bfad4ae9",
+        "auto:e3afb24a-f604-47fd-a244-b6555d0a6017",
+        "auto:fb329e08-33a1-405b-91e9-0a35d5dad061",
+        "auto:94aae15c-3047-4bbb-a76d-8978d18d01a5",
+        "auto:a0609585-6b7e-4e3e-92a7-d37c562ccc77",
+        "auto:a15e7220-5ec1-498d-b567-8a6209e7e939",
+        "auto:307e6695-4bb3-47b7-9ea1-0cbef14d1b19",
+        "auto:fb4447e6-c81f-469f-ab54-14e1674255f9",
+        "auto:2cf5bad3-ab79-4829-89be-62e619501495",
+        "table:2f06ce11-d41e-4109-8c5c-69e5b368b909",
+        "manual:fb86a947-e8fc-436d-844e-7d5f354e6980",
+        "manual:c1ad7714-d08d-4d23-896b-a410340532fe",
+        "table:0434acc4-97b5-460f-963b-1a469fb28e18",
+        "auto:9e600886-b4ed-4491-a345-b572ab0d424a",
+        "auto:44af2377-ac53-4633-8783-2e008e1fd476",
+        "auto:7a57f719-a2f1-4787-959b-d45caae805aa",
+        "table:f46663fe-cc45-4c1a-9013-24de8001d7d3",
+        "table:0c2130c5-9667-4273-9c10-c93dae1cfcdc",
+        "auto:c8d0254a-f9df-4542-99e0-86c70e5973cf",
+        "table:17d59ab8-8291-45b9-946d-7db3d2f9854a",
+        "manual:6bc5b67f-e1e0-4d98-ac2d-bd227293476c",
+        "table:1e320bf1-f140-4a58-ace4-1229335878ed",
+        "table:5369c323-aee0-4a01-b00d-33ac0dd181c9",
+        "table:b9f84a16-682b-4c5a-b88a-e320b52cfcf3"
+      ]
+    }
+  ],
+  "exportedAt": "2026-12-27T18:31:02.433Z",
+  "app": "Logisticks"
+}
