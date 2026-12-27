@@ -197,6 +197,9 @@
     .modal-body { padding: 17px 22px 22px; }
     .overwrite-modal-backdrop { z-index: 40; }
     .overwrite-modal { width: min(460px, 100%); }
+    .export-choice-modal { width: min(360px, 100%); }
+    .export-choice-actions { display:grid; gap:9px; }
+    .export-choice-actions button { width:100%; min-height:38px; }
     .overwrite-message { margin: 0; color: #647084; font-size: 12px; line-height: 1.55; }
     .overwrite-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 21px; }
     .overwrite-actions button { min-height: 34px; }
@@ -519,8 +522,8 @@
             <button class="rehearsal-button" id="rehearsalModeButton" type="button">♫ &nbsp; Plan rehearsal</button>
             <button class="outline-button" id="manageInstrumentsButton" type="button">Manage instruments <span class="button-count" id="instrumentCount">0</span></button>
             <button class="outline-button" id="templatesButton" type="button">Templates</button>
-            <button class="outline-button" id="exportPdfButton" type="button">↓ &nbsp; Export PDF</button>
-            <button class="outline-button" id="exportStagePdfButton" type="button" hidden>↓ &nbsp; Export PDF</button>
+            <button class="outline-button" id="exportAssignmentsButton" type="button">↓ &nbsp; Export</button>
+            <button class="outline-button" id="exportStageButton" type="button" hidden>↓ &nbsp; Export</button>
             <button class="quiet-button" id="exportButton" type="button">↓ &nbsp; Backup</button>
             <button class="quiet-button" id="importButton" type="button">↑ &nbsp; Restore</button>
           </div>
@@ -639,6 +642,23 @@
       <div class="modal-body">
         <div class="template-library-status" id="templateLibraryStatus" role="status" aria-live="polite">Preparing templates…</div>
         <div class="template-list" id="templateList"></div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="exportChoiceModal" role="dialog" aria-modal="true" aria-labelledby="exportChoiceTitle">
+    <div class="modal export-choice-modal">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="exportChoiceTitle">Export assignments</div>
+        </div>
+        <button class="modal-close" id="closeExportChoiceModal" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="export-choice-actions">
+          <button class="outline-button" id="exportChoicePdfButton" type="button">↓ &nbsp; Export PDF</button>
+          <button class="outline-button" id="exportChoiceCsvButton" type="button">↓ &nbsp; Export CSV</button>
+          <button class="outline-button" id="copyChoiceCsvButton" type="button">▣ &nbsp; Copy table for Google Docs</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1650,6 +1670,163 @@
         window.setTimeout(() => window.print(), 60);
       }
 
+      function buildAssignmentExportRows() {
+        const project = activeProject();
+        const playerHeaders = project.players.map((player, index) => cleanText(player.name) || `Player ${index + 1}`);
+        const rows = [[ 'Piece', 'Parts', ...playerHeaders ]];
+
+        // Keep one export row per piece. All part details are combined into one multiline Parts cell.
+        project.pieces.forEach(piece => {
+          const pieceName = cleanText(piece.name) || 'Untitled piece';
+          const partLines = (piece.parts || []).map((part, partIndex) => {
+            const partName = partLabel(piece, part, partIndex);
+            const selectedInstruments = state.instruments
+              .filter(instrument => (part.instruments || []).includes(instrument.id))
+              .map(instrument => instrument.abbreviation || instrument.fullName)
+              .filter(Boolean)
+              .join(', ');
+            const description = cleanText(part.description);
+            const label = `${partName}${description ? ` (${description})` : ''}`;
+            return `${label}: ${selectedInstruments}`;
+          });
+          const assignedPlayers = project.players.map(player => {
+            const assignedPartId = piece.assignments?.[player.id] || '';
+            const assignedPartIndex = (piece.parts || []).findIndex(part => part.id === assignedPartId);
+            return assignedPartIndex >= 0
+              ? partLabel(piece, piece.parts[assignedPartIndex], assignedPartIndex)
+              : '';
+          });
+          rows.push([pieceName, partLines.join('\n'), ...assignedPlayers]);
+        });
+        return rows;
+      }
+
+      function buildAssignmentCsv() {
+        const csvCell = value => {
+          let text = String(value ?? '');
+          // Prevent user-authored labels from being interpreted as formulas when opened in spreadsheet software.
+          if (/^[\s]*[=+@\-]/.test(text)) text = `'${text}`;
+          return `"${text.replace(/"/g, '""')}"`;
+        };
+        return buildAssignmentExportRows().map(row => row.map(csvCell).join(',')).join('\r\n');
+      }
+
+      function buildAssignmentClipboardTable(rows) {
+        // Inline styles are used because Google Docs may discard styles from a separate stylesheet.
+        // Keep the copied table consistently set to regular text weight in Google Docs.
+        const tableStyle = 'border-collapse:separate;border-spacing:0;border:1px solid #d6deed;font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#25324a;background-color:#ffffff;font-weight:normal;';
+        const headerStyle = 'background-color:#5069a7;color:#ffffff;border:0;border-right:1px solid #7183b5;border-bottom:2px solid #40588f;padding:10px 12px;text-align:left;font-weight:normal;vertical-align:middle;line-height:1.25;';
+        const firstHeaderStyle = 'background-color:#40588f;color:#ffffff;border:0;border-right:1px solid #7183b5;border-bottom:2px solid #304675;padding:10px 12px;text-align:left;font-weight:normal;vertical-align:middle;line-height:1.25;';
+        const cellStyle = 'border:0;border-top:1px solid #e5eaf2;border-right:1px solid #e5eaf2;padding:9px 12px;text-align:left;vertical-align:top;line-height:1.4;font-weight:normal;';
+        const firstColumnStyle = 'background-color:#edf1fa;color:#34466d;font-weight:normal;border-right:2px solid #d5deef;border-top:1px solid #dce4f2;padding:9px 12px;text-align:left;vertical-align:top;line-height:1.4;';
+        const header = `<tr>${rows[0].map((value, columnIndex) => `<th scope="col" style="${columnIndex === 0 ? firstHeaderStyle : headerStyle}">${escapeHTML(value)}</th>`).join('')}</tr>`;
+        const project = activeProject();
+        const body = rows.slice(1).map((row, rowIndex) => {
+          const background = rowIndex % 2 === 0 ? '#f7f9fc' : '#ffffff';
+          const piece = project.pieces[rowIndex];
+          return `<tr>${row.map((value, columnIndex) => {
+            let content;
+            if (columnIndex === 1 && piece) {
+              content = (piece.parts || []).map((part, partIndex) => {
+                const partName = partLabel(piece, part, partIndex);
+                const description = cleanText(part.description);
+                const instruments = state.instruments
+                  .filter(instrument => (part.instruments || []).includes(instrument.id))
+                  .map(instrument => instrument.abbreviation || instrument.fullName)
+                  .filter(Boolean)
+                  .join(', ');
+                const regularDetails = `${description ? ` (${escapeHTML(description)})` : ''}: ${escapeHTML(instruments)}`;
+                // Keep all body text at normal weight for reliable Google Docs pasting.
+                return `<div style="margin:0 0 5px 0;padding:0 0 5px 0;border-bottom:1px solid #e5eaf2;line-height:1.4;font-weight:normal;color:#25324a;">${escapeHTML(partName)}${regularDetails}</div>`;
+              }).join('');
+            } else {
+              content = escapeHTML(value).replace(/\r?\n/g, '<br>');
+            }
+            const style = columnIndex === 0
+              ? firstColumnStyle
+              : `${cellStyle}background-color:${background};`;
+            return `<td style="${style}">${content || '&nbsp;'}</td>`;
+          }).join('')}</tr>`;
+        }).join('');
+        return `<table cellpadding="0" cellspacing="0" style="${tableStyle}">` +
+          `<thead>${header}</thead><tbody>${body}</tbody></table>`;
+      }
+
+      function buildAssignmentClipboardText(rows) {
+        // Plain-text fallback: tabs separate columns and bullets keep multiple parts readable in one cell.
+        return rows.map(row => row.map(value => String(value ?? '')
+          .replace(/\r?\n/g, ' • ')
+          .replace(/\t/g, ' ')).join('\t')).join('\n');
+      }
+
+      function exportTableCsv() {
+        closeAutocomplete();
+        const project = activeProject();
+        const csv = '\uFEFF' + buildAssignmentCsv();
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        const titleSlug = (cleanText(project.title) || 'logisticks')
+          .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'logisticks';
+        anchor.href = url;
+        anchor.download = `${titleSlug}-assignments-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+        showToast('Assignment table exported as CSV.');
+      }
+
+      function copyRichTableToClipboardFallback(html) {
+        const container = document.createElement('div');
+        container.contentEditable = 'true';
+        container.setAttribute('aria-hidden', 'true');
+        container.style.position = 'fixed';
+        container.style.opacity = '0';
+        container.style.pointerEvents = 'none';
+        container.style.left = '-9999px';
+        container.style.top = '0';
+        container.innerHTML = html;
+        document.body.appendChild(container);
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(container);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        let copied = false;
+        try { copied = document.execCommand('copy'); } catch (error) { copied = false; }
+        selection.removeAllRanges();
+        container.remove();
+        return copied;
+      }
+
+      async function copyTableForGoogleDocs() {
+        closeAutocomplete();
+        const rows = buildAssignmentExportRows();
+        const tableHtml = buildAssignmentClipboardTable(rows);
+        const clipboardHtml = `<!doctype html><html><body><!--StartFragment-->${tableHtml}<!--EndFragment--></body></html>`;
+        const plainText = buildAssignmentClipboardText(rows);
+        try {
+          if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+            const clipboardItem = new ClipboardItem({
+              'text/html': new Blob([clipboardHtml], { type: 'text/html' }),
+              'text/plain': new Blob([plainText], { type: 'text/plain' })
+            });
+            await navigator.clipboard.write([clipboardItem]);
+          } else if (!copyRichTableToClipboardFallback(tableHtml)) {
+            throw new Error('Rich clipboard access is unavailable.');
+          }
+          showToast('Table copied. Paste it into Google Docs.');
+        } catch (error) {
+          if (copyRichTableToClipboardFallback(tableHtml)) {
+            showToast('Table copied. Paste it into Google Docs.');
+          } else {
+            showToast('Could not copy the table. Try using a secure browser connection.');
+          }
+        }
+      }
+
       function downloadBackupFile(filenamePrefix = 'logisticks-backup', notify = true) {
         const payload = JSON.stringify({ ...state, exportedAt: new Date().toISOString(), app: 'Logisticks' }, null, 2);
         const blob = new Blob([payload], { type: 'application/json' });
@@ -2311,14 +2488,6 @@
         ].join('');
         return { viewBox: `${viewX} ${viewY} ${viewW} ${viewH}`, aspect: viewW/viewH, markup: svgBody, objects, viewW, viewH, viewX, viewY };
       }
-      function getSvgPointFromWorld(x, y) {
-        const svg = $('#stageSvg');
-        if (!svg || !svg.createSVGPoint || !svg.getScreenCTM()) return null;
-        const point = svg.createSVGPoint(); point.x = x; point.y = y;
-        const screen = point.matrixTransform(svg.getScreenCTM());
-        const viewportRect = $('#stageViewport').getBoundingClientRect();
-        return { x: screen.x - viewportRect.left, y: screen.y - viewportRect.top };
-      }
       function findSelectedLayerTarget(objects, direction) {
         const selectedObjects = objects.filter(object => stageSelectedKeys.has(object.key));
         if (!selectedObjects.length) return null;
@@ -2444,8 +2613,8 @@
           button.classList.toggle('active', active);
           button.setAttribute('aria-selected', String(active));
         });
-        $('#exportPdfButton').hidden = activeWorkspaceView !== 'assignments';
-        $('#exportStagePdfButton').hidden = activeWorkspaceView !== 'stage';
+        $('#exportAssignmentsButton').hidden = activeWorkspaceView !== 'assignments';
+        $('#exportStageButton').hidden = activeWorkspaceView !== 'stage';
         $('#rehearsalModeButton').hidden = activeWorkspaceView !== 'assignments';
         if (activeWorkspaceView === 'stage') { closeAutocomplete(); renderStage(); }
       }
@@ -3488,7 +3657,7 @@
       }
       async function exportStagePdf() {
         if (activeWorkspaceView !== 'stage') return;
-        const button=$('#exportStagePdfButton');
+        const button=$('#exportStageButton');
         const originalLabel=button.textContent;
         button.disabled=true;button.textContent='Preparing PDF…';
         try{
@@ -3585,7 +3754,6 @@
       $('#stageRedoButton').addEventListener('click', stageRedo);
       $('#addStageObjectButton').addEventListener('click', openStageObjectModal);
       $('#generateTrapTablesButton').addEventListener('click', generateTrapTables);
-      $('#exportStagePdfButton').addEventListener('click', exportStagePdf);
       $('#closeStageObjectModal').addEventListener('click', closeStageObjectModal);
       $('#stageObjectModal').addEventListener('click', event => { if (event.target === $('#stageObjectModal')) closeStageObjectModal(); });
       $('#stageObjectSearch').addEventListener('input', renderStageCatalogueOptions);
@@ -3829,7 +3997,13 @@
       $('#instrumentModal').addEventListener('click', event => { if (event.target === $('#instrumentModal')) closeInstrumentModal(); });
       $('#addInstrumentForm').addEventListener('submit', event => { event.preventDefault(); addInstrument($('#newInstrumentAbbreviation').value, $('#newInstrumentFullName').value, $('#newInstrumentShape').value); });
       $('#exportButton').addEventListener('click', exportBackup);
-      $('#exportPdfButton').addEventListener('click', exportTablePdf);
+      $('#exportAssignmentsButton').addEventListener('click', () => $('#exportChoiceModal').classList.add('open'));
+      $('#closeExportChoiceModal').addEventListener('click', () => $('#exportChoiceModal').classList.remove('open'));
+      $('#exportChoiceModal').addEventListener('click', event => { if (event.target === $('#exportChoiceModal')) $('#exportChoiceModal').classList.remove('open'); });
+      $('#exportChoicePdfButton').addEventListener('click', () => { $('#exportChoiceModal').classList.remove('open'); exportTablePdf(); });
+      $('#exportChoiceCsvButton').addEventListener('click', () => { $('#exportChoiceModal').classList.remove('open'); exportTableCsv(); });
+      $('#copyChoiceCsvButton').addEventListener('click', () => { $('#exportChoiceModal').classList.remove('open'); copyTableForGoogleDocs(); });
+      $('#exportStageButton').addEventListener('click', exportStagePdf);
       window.addEventListener('beforeprint', () => { if (!$('#pdfPrintRoot').innerHTML.trim()) buildPdfPrintView(); });
       window.addEventListener('afterprint', () => { $('#pdfPrintRoot').innerHTML = ''; });
       $('#importButton').addEventListener('click', () => $('#importFileInput').click());
@@ -3839,6 +4013,7 @@
         if ($('#overwriteModal').classList.contains('open')) { finishOverwriteDialog('cancel'); return; }
         if ($('#instrumentModal').classList.contains('open')) closeInstrumentModal();
         if ($('#templateModal').classList.contains('open')) closeTemplateLibrary();
+        if ($('#exportChoiceModal').classList.contains('open')) $('#exportChoiceModal').classList.remove('open');
       });
 
       // Table edits and actions
