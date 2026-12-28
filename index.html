@@ -699,7 +699,8 @@
       const makeId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
       const blankProject = (title = 'New concert') => ({ id: makeId(), title, players: [], pieces: [], stageWidthM: 12, stageDepthM: 8, stageNotes: '', manualStageObjects: [], trapTables: [], stageObjectOrder: [] });
       const cleanText = value => String(value ?? '').trim();
-      const PLAYER_PALETTE = ['#4f79b8','#d58a45','#5b9871','#9a79b8','#c46d70','#4e9a9c','#ad9a43','#67758f','#bd7e9f','#7d9a52'];
+      const PLAYER_PALETTE = ['#0072B2','#D55E00','#009E73','#CC79A7','#E69F00','#56B4E9','#882255','#44AA99','#332288','#AA4499'];
+      const LEGACY_PLAYER_PALETTE = ['#4f79b8','#d58a45','#5b9871','#9a79b8','#c46d70','#4e9a9c','#ad9a43','#67758f','#bd7e9f','#7d9a52'];
       const isColor = value => /^#[0-9a-f]{6}$/i.test(String(value || ''));
       const numberOr = (value, fallback) => Number.isFinite(Number(value)) && value !== null && value !== '' ? Number(value) : fallback;
       function defaultInstrumentStageFields(shape = 'rectangle') { return shape === 'circle' ? { diameterIn: 32 } : { widthM: 1.5, depthM: 0.75 }; }
@@ -2099,11 +2100,13 @@
         if (!project) return;
         const used = new Set();
         project.players.forEach((player, index) => {
-          if (!isColor(player.color)) {
+          const current = String(player.color || '').toLowerCase();
+          const legacyIndex = LEGACY_PLAYER_PALETTE.findIndex(color => color.toLowerCase() === current);
+          if (!isColor(player.color) || legacyIndex !== -1 || used.has(current)) {
             const color = PLAYER_PALETTE.find(candidate => !used.has(candidate.toLowerCase())) || PLAYER_PALETTE[index % PLAYER_PALETTE.length];
             player.color = color;
           }
-          used.add(player.color.toLowerCase());
+          used.add(String(player.color).toLowerCase());
         });
       }
 
