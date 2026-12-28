@@ -160,6 +160,9 @@
     .rehearsal-export { border: 0; border-radius: 8px; background: var(--accent); color: #fff; padding: 9px 11px; font-size: 10px; font-weight: 680; }
     .rehearsal-export:hover:not(:disabled) { background: var(--accent-dark); }
     .rehearsal-export:disabled { opacity: .42; cursor: not-allowed; }
+    .rehearsal-copy { border: 1px solid #cbd6e8; border-radius: 8px; background: #fff; color: #4e6596; padding: 9px 11px; font-size: 10px; font-weight: 680; }
+    .rehearsal-copy:hover:not(:disabled) { border-color: #aebdd8; background: #f5f7fc; }
+    .rehearsal-copy:disabled { opacity: .42; cursor: not-allowed; }
     .rehearsal-preview { margin-top: 12px; padding: 12px 13px; border: 1px solid #e8ecf3; border-radius: 9px; background: #fff; }
     .rehearsal-preview-title { color: #6d798d; font-size: 9px; font-weight: 750; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
     .rehearsal-instrument-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -549,6 +552,7 @@
               <div class="rehearsal-panel-actions">
                 <button class="rehearsal-preview-toggle" id="rehearsalPreviewToggle" type="button">0 instruments required ▾</button>
                 <button class="rehearsal-export" id="rehearsalExportButton" type="button" disabled>↓ Export .txt</button>
+                <button class="rehearsal-copy" id="rehearsalCopyButton" type="button" disabled>▣ Copy .txt</button>
               </div>
             </div>
             <div class="rehearsal-preview" id="rehearsalPreview" hidden>
@@ -1045,6 +1049,7 @@
         $('#rehearsalPreviewToggle').setAttribute('aria-expanded', String(rehearsalPreviewExpanded));
         $('#rehearsalPreview').hidden = !rehearsalPreviewExpanded;
         $('#rehearsalExportButton').disabled = count === 0;
+        $('#rehearsalCopyButton').disabled = count === 0;
         const list = $('#rehearsalInstrumentList');
         list.innerHTML = count
           ? `<ul class="rehearsal-instrument-list">${instruments.map(item => `<li>${escapeHTML(item.fullName)}</li>`).join('')}</ul>`
@@ -1068,7 +1073,7 @@
         }
         rehearsalMode = true;
         rehearsalSelectedPieces = new Set();
-        rehearsalSelectedPlayers = new Set();
+        rehearsalSelectedPlayers = new Set(activeProject().players.map(player => player.id));
         rehearsalOverrides = Object.create(null);
         rehearsalPreviewExpanded = false;
         document.body.classList.add('rehearsal-mode');
@@ -1104,21 +1109,58 @@
         renderRehearsalPanel();
         return true;
       }
+      function buildExportFilename(exportType, extension, project = activeProject()) {
+        const projectTitle = cleanText(project?.title) || 'Untitled Project';
+        const safeProjectTitle = projectTitle
+          .replace(/[\\/:*?"<>|\x00-\x1f]/g, '-')
+          .replace(/\s+/g, ' ').trim() || 'Untitled Project';
+        const date = new Date().toISOString().slice(0, 10);
+        return `Logistics ${exportType} ${safeProjectTitle} ${date}.${extension}`;
+      }
+
+      function rehearsalInstrumentText(project = activeProject(), instruments = rehearsalInstruments()) {
+        return `${instruments.map(item => item.fullName).join('\n')}\n`;
+      }
+
       function exportRehearsalInstruments() {
         const project = activeProject();
         const instruments = rehearsalInstruments();
         if (!instruments.length) return;
-        const title = cleanText(project.title) || 'Untitled project';
-        const content = `REHEARSAL - ${title}\n\n${instruments.map(item => item.fullName).join('\n')}\n`;
+        const content = rehearsalInstrumentText(project, instruments);
         const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
-        const safeTitle = title.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'project';
         anchor.href = url;
-        anchor.download = `${safeTitle}-rehearsal-instruments.txt`;
+        anchor.download = buildExportFilename('Rehearsal Instruments', 'txt', project);
         document.body.appendChild(anchor); anchor.click(); anchor.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         showToast('Instrument list exported.');
+      }
+
+      async function copyRehearsalInstruments() {
+        const project = activeProject();
+        const instruments = rehearsalInstruments();
+        if (!instruments.length) return;
+        const content = rehearsalInstrumentText(project, instruments);
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(content);
+          } else {
+            const field = document.createElement('textarea');
+            field.value = content;
+            field.setAttribute('readonly', '');
+            field.style.position = 'fixed';
+            field.style.opacity = '0';
+            document.body.appendChild(field);
+            field.select();
+            const copied = document.execCommand('copy');
+            field.remove();
+            if (!copied) throw new Error('Clipboard copy was not available');
+          }
+          showToast('Instrument list copied to clipboard.');
+        } catch (error) {
+          showToast('Could not copy instrument list.');
+        }
       }
 
       function autoGrowTableTextareas(root = $('#plannerTable')) {
@@ -1682,8 +1724,13 @@
       function exportTablePdf() {
         closeAutocomplete();
         buildPdfPrintView();
-        // Uses the browser's built-in print-to-PDF flow; no external service or library is required.
-        window.setTimeout(() => window.print(), 60);
+        // The browser uses the document title as the suggested print-to-PDF filename.
+        const previousTitle = document.title;
+        document.title = buildExportFilename('Assignments', 'pdf').replace(/\.pdf$/i, '');
+        window.setTimeout(() => {
+          window.print();
+          document.title = previousTitle;
+        }, 60);
       }
 
       function buildAssignmentExportRows() {
@@ -1782,11 +1829,8 @@
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
-        const titleSlug = (cleanText(project.title) || 'logisticks')
-          .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-          .replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'logisticks';
         anchor.href = url;
-        anchor.download = `${titleSlug}-assignments-${new Date().toISOString().slice(0, 10)}.csv`;
+        anchor.download = buildExportFilename('Assignments', 'csv', project);
         document.body.appendChild(anchor);
         anchor.click();
         anchor.remove();
@@ -1843,20 +1887,23 @@
         }
       }
 
-      function downloadBackupFile(filenamePrefix = 'logisticks-backup', notify = true) {
+      function downloadBackupFile(filenamePrefix = '', notify = true) {
         const payload = JSON.stringify({ ...state, exportedAt: new Date().toISOString(), app: 'Logisticks' }, null, 2);
         const blob = new Blob([payload], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
+        const projectTitle = cleanText(activeProject()?.title) || 'Untitled Project';
+        const safeProjectTitle = projectTitle.replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').replace(/\s+/g, ' ').trim() || 'Untitled Project';
+        const date = new Date().toISOString().slice(0, 10);
         anchor.href = url;
-        anchor.download = `${filenamePrefix}-${new Date().toISOString().slice(0,10)}.json`;
+        anchor.download = `Logistics Backup ${safeProjectTitle} ${date}.json`;
         document.body.appendChild(anchor); anchor.click(); anchor.remove();
         window.setTimeout(() => URL.revokeObjectURL(url), 1200);
         if (notify) showToast('Backup exported.');
         return true;
       }
       function exportBackup() {
-        downloadBackupFile('logisticks-backup', true);
+        downloadBackupFile('', true);
       }
       async function importBackup(file) {
         if (!file) return;
@@ -3700,9 +3747,8 @@
             remaining=remaining.slice(continuationCapacity);pageNo++;
           }
           const pdf=makeLandscapeVectorPdf(streams);
-          const filenameBase=(cleanText(data.title)||'Logisticks').replace(/[^a-z0-9_-]+/gi,'_').replace(/^_+|_+$/g,'')||'Logisticks';
           const url=URL.createObjectURL(pdf),anchor=document.createElement('a');
-          anchor.href=url;anchor.download=`${filenameBase}_Stage.pdf`;
+          anchor.href=url;anchor.download=buildExportFilename('Stage Plan','pdf');
           document.body.appendChild(anchor);anchor.click();anchor.remove();
           setTimeout(()=>URL.revokeObjectURL(url),30000);
           showToast('Vector Stage PDF downloaded in A4 landscape.');
@@ -3984,6 +4030,7 @@
         renderRehearsalPanel();
       });
       $('#rehearsalExportButton').addEventListener('click', exportRehearsalInstruments);
+      $('#rehearsalCopyButton').addEventListener('click', copyRehearsalInstruments);
       $('#projectTitle').addEventListener('input', event => {
         activeProject().title = event.target.value;
         saveState();
