@@ -1238,7 +1238,7 @@
             const pieceSelected = rehearsalSelectedPieces.has(piece.id);
             const pieceCell = rehearsalMode
               ? `<td class="piece-cell ${pieceSelected ? 'rehearsal-piece-selected' : ''}" rowspan="${rowCount}" data-select-piece="${escapeHTML(piece.id)}" role="button" tabindex="0" aria-pressed="${pieceSelected}" title="Click to ${pieceSelected ? 'deselect' : 'select'} this piece"><div class="piece-wrap"><span class="rehearsal-piece-label">${escapeHTML(piece.name || 'Untitled piece')}</span>${pieceSelected ? '<span class="rehearsal-selection-pill">Selected</span>' : ''}</div></td>`
-              : `<td class="piece-cell" rowspan="${rowCount}"><div class="piece-wrap"><button class="row-drag-handle" type="button" tabindex="-1" draggable="true" data-drag-piece="${escapeHTML(piece.id)}" aria-label="Reorder piece ${escapeHTML(piece.name || 'Untitled piece')}" title="Drag to reorder this piece">⠿</button><textarea class="piece-name table-wrap-input" data-piece-name="${escapeHTML(piece.id)}" placeholder="Piece name" aria-label="Piece name" maxlength="140" rows="1">${escapeHTML(piece.name)}</textarea><button class="cell-delete" type="button" data-delete-piece="${escapeHTML(piece.id)}" tabindex="-1" title="Delete piece" aria-label="Delete piece">×</button></div></td>`;
+              : `<td class="piece-cell" rowspan="${rowCount}"><div class="piece-wrap"><button class="row-drag-handle" type="button" draggable="true" data-drag-piece="${escapeHTML(piece.id)}" aria-label="Reorder piece ${escapeHTML(piece.name || 'Untitled piece')}" title="Drag to reorder this piece">⠿</button><textarea class="piece-name table-wrap-input" data-piece-name="${escapeHTML(piece.id)}" placeholder="Piece name" aria-label="Piece name" maxlength="140" rows="1">${escapeHTML(piece.name)}</textarea><button class="cell-delete" type="button" data-delete-piece="${escapeHTML(piece.id)}" tabindex="-1" title="Delete piece" aria-label="Delete piece">×</button></div></td>`;
             if (piece.parts.length) {
               return piece.parts.map((part, index) => {
                 const first = index === 0;
@@ -1421,6 +1421,21 @@
         next.focus();
         return true;
       }
+      function partHasContent(piece, part) {
+        return !!(
+          cleanText(part.name) ||
+          cleanText(part.description) ||
+          (Array.isArray(part.instruments) && part.instruments.length) ||
+          Object.values(piece.assignments || {}).some(assignedPartId => assignedPartId === part.id)
+        );
+      }
+      function pieceHasContent(piece) {
+        return !!(
+          cleanText(piece.name) ||
+          (piece.parts || []).some(part => partHasContent(piece, part)) ||
+          Object.values(piece.assignments || {}).some(Boolean)
+        );
+      }
       function removePart(pieceId, partId) {
         const piece = findPiece(pieceId);
         if (!piece) return;
@@ -1432,7 +1447,7 @@
         const project = activeProject();
         const piece = project.pieces.find(item => item.id === pieceId);
         if (!piece) return false;
-        if (!confirm(`Delete “${piece.name || 'Untitled piece'}” and all its parts and assignments?`)) return false;
+        if (pieceHasContent(piece) && !confirm(`Delete “${piece.name || 'Untitled piece'}” and all its parts and assignments?`)) return false;
         project.pieces = project.pieces.filter(item => item.id !== pieceId);
         if (stageSelectedPieceId === pieceId) { stageSelectedPieceId = ''; stagePieceBoundary = null; }
         saveState(); renderTable();
@@ -4221,7 +4236,27 @@
         } else if (event.key === 'Enter' && !event.shiftKey) {
           if ($('#instrumentAutocomplete').classList.contains('open') && autocompleteInput === target && autocompleteItems.length) {
             event.preventDefault();
-            chooseAutocomplete();
+            const assigned = chooseAutocomplete();
+            if (assigned && isAssignment) {
+              const [pieceId, playerId] = target.dataset.assignment.split('|');
+              const project = activeProject();
+              const playerIndex = project.players.findIndex(player => player.id === playerId);
+              const nextPlayer = project.players[playerIndex + 1];
+              const nextCell = nextPlayer
+                ? [...table.querySelectorAll('[data-assignment]')].find(input =>
+                    input.dataset.assignment === `${pieceId}|${nextPlayer.id}` && !input.disabled)
+                : null;
+              if (nextCell) {
+                nextCell.focus();
+              } else {
+                const pieceIndex = project.pieces.findIndex(piece => piece.id === pieceId);
+                const nextPiece = project.pieces[pieceIndex + 1];
+                const nextPieceName = nextPiece
+                  ? [...table.querySelectorAll('[data-piece-name]')].find(input => input.dataset.pieceName === nextPiece.id)
+                  : null;
+                nextPieceName?.focus();
+              }
+            }
           }
           // If the suggestion list is closed (or has no matches), the table-level
           // handler below uses Enter to move down in this column.
@@ -4407,7 +4442,8 @@
             const partIndex = piece.parts.findIndex(part => part.id === partId);
             if (partIndex < 0) return;
             const nextFocusPartId = piece.parts[partIndex + 1]?.id || piece.parts[partIndex - 1]?.id || null;
-            if (!confirm('Delete this part and any player assignments to it?')) return;
+            const part = piece.parts[partIndex];
+            if (partHasContent(piece, part) && !confirm('Delete this part and any player assignments to it?')) return;
             removePart(pieceId, partId);
             const tableNow = $('#plannerTable');
             const nextPartInput = nextFocusPartId
