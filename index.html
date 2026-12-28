@@ -77,6 +77,9 @@
     #plannerTable tr.row-dragging td { opacity: .42; }
     #plannerTable tr.drop-before td { box-shadow: inset 0 2px var(--accent); }
     #plannerTable tr.drop-after td { box-shadow: inset 0 -2px var(--accent); }
+    /* Keep piece reorder indicators continuous across cells that span multiple part rows. */
+    #plannerTable td.piece-drop-before { box-shadow: inset 0 2px var(--accent); }
+    #plannerTable td.piece-drop-after { box-shadow: inset 0 -2px var(--accent); }
     .piece-name { flex: 1 1 0; width: 100%; min-width: 0; border: 0; outline: 0; resize: none; background: transparent; color: #2d384a; font-size: 11px; line-height: 1.35; font-weight: 670; padding: 3px 1px; }
     .piece-name::placeholder { color: #b3bbc7; font-weight: 500; }
     .piece-name:focus { box-shadow: 0 1px 0 #b8c5df; }
@@ -85,7 +88,7 @@
     .cell-delete:hover { color: var(--red); background: #fff0f0; }
     .part-wrap { display: flex; align-items: flex-start; gap: 2px; min-width: 0; }
     .part-fields { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; gap: 1px; }
-    .part-name { flex: 1 1 0; min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; color: #4a5669; font-size: 10px; padding: 5px 2px; border-radius: 5px; }
+    .part-name { flex: 1 1 0; min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; color: #405273; font-size: 10px; font-weight: 700; padding: 5px 2px; border-radius: 5px; }
     .part-name::placeholder { color: #b6bec9; }
     .part-name:focus { background: #f8f9fc; box-shadow: 0 0 0 1px #dce3f0; }
     .part-description { display: block; flex: 0 0 auto; min-width: 0; width: 100%; min-height: 0; margin: 0; padding: 1px 2px 2px; border: 0; border-radius: 4px; outline: 0; resize: none; overflow: hidden; background: transparent; color: #8792a3; font: 400 8px/1.3 Inter, ui-sans-serif, system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -283,8 +286,8 @@
       white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; resize: none; overflow: hidden;
     }
     #plannerTable .piece-name { min-height: 22px; line-height: 1.25; padding: 3px 1px; }
-    #plannerTable textarea.part-name.table-wrap-input { min-height: 21px; line-height: 1.2; padding: 4px 2px; white-space: nowrap !important; overflow-wrap: normal !important; word-break: normal !important; }
-    #plannerTable .part-description { min-height: 0; padding: 1px 2px 2px; font-size: 8px; line-height: 1.3; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
+    #plannerTable textarea.part-name.table-wrap-input { min-height: 21px; line-height: 1.2; padding: 4px 2px; font-weight: 700; white-space: nowrap !important; overflow-wrap: normal !important; word-break: normal !important; }
+    #plannerTable .part-description { min-height: 0; padding: 1px 2px 2px; font-size: 8px; font-style: normal; line-height: 1.3; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
     #plannerTable .part-add-description { font-size: 8px; }
     #plannerTable .player-header { min-width: 0; min-height: 18px; }
     #plannerTable .player-name-input { display: block; flex: 1 1 auto; min-width: 0; width: 100%; height: 18px; min-height: 18px; line-height: 18px; padding: 0 14px 0 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1646,8 +1649,10 @@
 
         const headers = ['Piece', 'Part', 'Instruments', ...project.players.map((player, index) => cleanText(player.name) || `Player ${index + 1}`)];
         const body = [];
+        const partCellDetails = [];
         if (!pieceCount) {
           body.push([{ content: 'No pieces have been added yet.', colSpan: headers.length, styles: { halign: 'center', textColor: [137, 148, 165], cellPadding: 5 } }]);
+          partCellDetails.push(null);
         } else {
           project.pieces.forEach(piece => {
             const parts = piece.parts.length ? piece.parts : [null];
@@ -1655,9 +1660,9 @@
               const selectedInstruments = part
                 ? state.instruments.filter(instrument => (part.instruments || []).includes(instrument.id)).map(instrument => instrument.abbreviation || instrument.fullName).filter(Boolean).join(', ')
                 : '';
-              const partText = part
-                ? [cleanText(part.name), cleanText(part.description)].filter(Boolean).join('\n')
-                : '';
+              const partName = part ? cleanText(part.name) : '';
+              const partDescription = part ? cleanText(part.description) : '';
+              const partText = [partName, partDescription].filter(Boolean).join('\n');
               const row = [];
               if (index === 0) {
                 row.push({ content: cleanText(piece.name) || 'Untitled piece', rowSpan: parts.length });
@@ -1674,6 +1679,7 @@
                 });
               }
               body.push(row);
+              partCellDetails.push(part ? { name: partName, description: partDescription } : null);
             });
           });
         }
@@ -1730,8 +1736,45 @@
               data.cell.styles.textColor = [64, 88, 143];
               data.cell.styles.fontStyle = 'bold';
             }
-            if (data.section === 'body' && data.column.index === 1 && typeof data.cell.raw === 'string' && data.cell.raw.includes('\n')) {
-              data.cell.styles.textColor = [72, 86, 109];
+            if (data.section === 'body' && data.column.index === 1 && partCellDetails[data.row.index]) {
+              // Keep AutoTable's measured text for reliable row heights, but draw
+              // the part name and its explanation separately for a clearer hierarchy.
+              data.cell.styles.textColor = [255, 255, 255];
+            }
+          },
+          didDrawCell(data) {
+            if (data.section !== 'body' || data.column.index !== 1) return;
+            const detail = partCellDetails[data.row.index];
+            if (!detail || (!detail.name && !detail.description)) return;
+
+            const padLeft = data.cell.padding('left');
+            const padRight = data.cell.padding('right');
+            const padTop = data.cell.padding('top');
+            const textX = data.cell.x + padLeft;
+            const textWidth = Math.max(1, data.cell.width - padLeft - padRight);
+            const titleSize = fontSize;
+            const descriptionSize = Math.max(4.2, fontSize - 1);
+            const titleLineHeight = titleSize * 25.4 / 72 * 1.12;
+            const descriptionLineHeight = descriptionSize * 25.4 / 72 * 1.12;
+            let cursorY = data.cell.y + padTop;
+
+            if (detail.name) {
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(titleSize);
+              doc.setTextColor(48, 65, 94);
+              const nameLines = doc.splitTextToSize(detail.name, textWidth);
+              const baseline = cursorY + titleSize * 25.4 / 72 * 0.82;
+              nameLines.forEach((line, index) => doc.text(line, textX, baseline + index * titleLineHeight));
+              cursorY += nameLines.length * titleLineHeight;
+            }
+
+            if (detail.description) {
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(descriptionSize);
+              doc.setTextColor(126, 138, 157);
+              const descriptionLines = doc.splitTextToSize(detail.description, textWidth);
+              const baseline = cursorY + descriptionSize * 25.4 / 72 * 0.82;
+              descriptionLines.forEach((line, index) => doc.text(line, textX, baseline + index * descriptionLineHeight));
             }
           },
           didDrawPage() {
@@ -1758,20 +1801,10 @@
         const playerHeaders = project.players.map((player, index) => cleanText(player.name) || `Player ${index + 1}`);
         const rows = [[ 'Piece', 'Parts', ...playerHeaders ]];
 
-        // Keep one export row per piece. All part details are combined into one multiline Parts cell.
+        // Keep one export row per piece. All parts share one multiline Parts cell.
         project.pieces.forEach(piece => {
           const pieceName = cleanText(piece.name) || 'Untitled piece';
-          const partLines = (piece.parts || []).map((part, partIndex) => {
-            const partName = partLabel(piece, part, partIndex);
-            const selectedInstruments = state.instruments
-              .filter(instrument => (part.instruments || []).includes(instrument.id))
-              .map(instrument => instrument.abbreviation || instrument.fullName)
-              .filter(Boolean)
-              .join(', ');
-            const description = cleanText(part.description);
-            const label = `${partName}${description ? ` (${description})` : ''}`;
-            return `${label}: ${selectedInstruments}`;
-          });
+          const partLines = (piece.parts || []).map((part, partIndex) => formatAssignmentPartText(piece, part, partIndex).trim());
           const assignedPlayers = project.players.map(player => {
             const assignedPartId = piece.assignments?.[player.id] || '';
             const assignedPartIndex = (piece.parts || []).findIndex(part => part.id === assignedPartId);
@@ -1779,7 +1812,7 @@
               ? partLabel(piece, piece.parts[assignedPartIndex], assignedPartIndex)
               : '';
           });
-          rows.push([pieceName, partLines.join('\n'), ...assignedPlayers]);
+          rows.push([pieceName, partLines.filter(Boolean).join('\n\n'), ...assignedPlayers]);
         });
         return rows;
       }
@@ -1794,9 +1827,33 @@
         return buildAssignmentExportRows().map(row => row.map(csvCell).join(',')).join('\r\n');
       }
 
+      function clipboardDescription(part) {
+        // Keep explanation line breaks intact in both rich and plain-text exports.
+        return String(part.description ?? '').replace(/\r\n?/g, '\n').trim();
+      }
+
+      function assignmentPartDetails(piece, part, partIndex) {
+        const partName = partLabel(piece, part, partIndex);
+        const instruments = state.instruments
+          .filter(instrument => (part.instruments || []).includes(instrument.id))
+          .map(instrument => instrument.abbreviation || instrument.fullName)
+          .filter(Boolean)
+          .join(', ');
+        return { partName, instruments, description: clipboardDescription(part) };
+      }
+
+      function formatAssignmentPartText(piece, part, partIndex) {
+        const { partName, instruments, description } = assignmentPartDetails(piece, part, partIndex);
+        // Keep each part as plain text: name and instruments first, explanation below.
+        // The export builders separate parts with one empty line for readability.
+        const indent = '\u00a0\u00a0';
+        const explanation = description ? `\n${indent}(${description.replace(/\n/g, `\n${indent}`)})` : '';
+        return `${partName} : ${instruments}${explanation}`;
+      }
+
       function buildAssignmentClipboardTable(rows) {
         // Inline styles are used because Google Docs may discard styles from a separate stylesheet.
-        // Keep the copied table consistently set to regular text weight in Google Docs.
+        // Keep all part text regular-weight and separate parts with one intentionally empty line.
         const tableStyle = 'border-collapse:separate;border-spacing:0;border:1px solid #d6deed;font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#25324a;background-color:#ffffff;font-weight:normal;';
         const headerStyle = 'background-color:#5069a7;color:#ffffff;border:0;border-right:1px solid #7183b5;border-bottom:2px solid #40588f;padding:10px 12px;text-align:left;font-weight:normal;vertical-align:middle;line-height:1.25;';
         const firstHeaderStyle = 'background-color:#40588f;color:#ffffff;border:0;border-right:1px solid #7183b5;border-bottom:2px solid #304675;padding:10px 12px;text-align:left;font-weight:normal;vertical-align:middle;line-height:1.25;';
@@ -1811,17 +1868,14 @@
             let content;
             if (columnIndex === 1 && piece) {
               content = (piece.parts || []).map((part, partIndex) => {
-                const partName = partLabel(piece, part, partIndex);
-                const description = cleanText(part.description);
-                const instruments = state.instruments
-                  .filter(instrument => (part.instruments || []).includes(instrument.id))
-                  .map(instrument => instrument.abbreviation || instrument.fullName)
-                  .filter(Boolean)
-                  .join(', ');
-                const regularDetails = `${description ? ` (${escapeHTML(description)})` : ''}: ${escapeHTML(instruments)}`;
-                // Keep all body text at normal weight for reliable Google Docs pasting.
-                return `<div style="margin:0 0 5px 0;padding:0 0 5px 0;border-bottom:1px solid #e5eaf2;line-height:1.4;font-weight:normal;color:#25324a;">${escapeHTML(partName)}${regularDetails}</div>`;
-              }).join('');
+                const { partName, instruments, description } = assignmentPartDetails(piece, part, partIndex);
+                const firstLine = `<span style="font-weight:normal;font-size:10pt;color:#354765;">${escapeHTML(partName)}</span><span style="color:#25324a;font-weight:normal;"> : ${escapeHTML(instruments)}</span>`;
+                const descriptionLines = description ? description.split('\n') : [];
+                const descriptionMarkup = descriptionLines.length
+                  ? `<br><span style="color:#7e899a;font-size:9pt;font-style:normal;font-weight:normal;line-height:1.35;">(${descriptionLines.map((line, lineIndex) => `${lineIndex ? '<br>&nbsp;&nbsp;&nbsp;&nbsp;' : ''}${escapeHTML(line)}`).join('')})</span>`
+                  : '';
+                return `${firstLine}${descriptionMarkup}`;
+              }).join('<br><br>');
             } else {
               content = escapeHTML(value).replace(/\r?\n/g, '<br>');
             }
@@ -1836,10 +1890,18 @@
       }
 
       function buildAssignmentClipboardText(rows) {
-        // Plain-text fallback: tabs separate columns and bullets keep multiple parts readable in one cell.
-        return rows.map(row => row.map(value => String(value ?? '')
-          .replace(/\r?\n/g, ' • ')
-          .replace(/\t/g, ' ')).join('\t')).join('\n');
+        // Plain-text fallback mirrors the rich Google Docs export without bullets.
+        // Preserve the blank line between parts and all explanation line breaks.
+        const project = activeProject();
+        return rows.map((row, rowIndex) => row.map((value, columnIndex) => {
+          let cellValue = value;
+          if (rowIndex > 0 && columnIndex === 1) {
+            const piece = project.pieces[rowIndex - 1];
+            if (piece) cellValue = (piece.parts || []).map((part, partIndex) => formatAssignmentPartText(piece, part, partIndex)).join('\n\n');
+          }
+          const text = String(cellValue ?? '').replace(/\t/g, ' ');
+          return text;
+        }).join('\t')).join('\n');
       }
 
       function exportTableCsv() {
@@ -4120,7 +4182,9 @@
       let activeTableDrag = null;
       let activeTableDrop = null;
       function clearTableDropIndicators() {
-        $$('.drop-before, .drop-after', table).forEach(row => row.classList.remove('drop-before', 'drop-after'));
+        $$('.drop-before, .drop-after, .piece-drop-before, .piece-drop-after', table).forEach(element => {
+          element.classList.remove('drop-before', 'drop-after', 'piece-drop-before', 'piece-drop-after');
+        });
       }
       function clearTableDragIndicators() {
         $$('.row-dragging', table).forEach(row => row.classList.remove('row-dragging'));
@@ -4155,24 +4219,61 @@
         if (!row) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = 'move';
-        clearTableDropIndicators();
-        activeTableDrop = null;
 
         if (activeTableDrag.type === 'piece') {
-          const targetPieceId = row.dataset.pieceRow;
-          if (!targetPieceId || targetPieceId === activeTableDrag.pieceId) return;
+          const hoveredPieceId = row.dataset.pieceRow;
+          const pieces = activeProject().pieces;
+          const hoveredIndex = pieces.findIndex(piece => piece.id === hoveredPieceId);
+          if (hoveredIndex < 0) return;
+          const hoveredRows = rowsForPiece(hoveredPieceId);
+          if (!hoveredRows.length) return;
+          const firstRect = hoveredRows[0].getBoundingClientRect();
+          const lastRect = hoveredRows[hoveredRows.length - 1].getBoundingClientRect();
+          const midpoint = (firstRect.top + lastRect.bottom) / 2;
+          let targetPieceId = hoveredPieceId;
+          let position = event.clientY < midpoint ? 'before' : 'after';
+
+          // Treat the boundary after one piece and before the next as the same
+          // drop target. This prevents the indicator from switching edges as
+          // the pointer crosses the seam between adjacent pieces.
+          if (position === 'after' && hoveredIndex < pieces.length - 1) {
+            targetPieceId = pieces[hoveredIndex + 1].id;
+            position = 'before';
+          }
+
+          // Do not show a drop marker for the dragged piece's current position.
+          if (targetPieceId === activeTableDrag.pieceId) {
+            if (activeTableDrop?.type !== 'piece' || activeTableDrop.pieceId !== targetPieceId || activeTableDrop.position !== position) {
+              clearTableDropIndicators();
+              activeTableDrop = null;
+            }
+            return;
+          }
+
+          // Avoid removing and reapplying the same classes on every dragover
+          // event; that repeated repaint can make the indicator appear to wiggle.
+          if (activeTableDrop?.type === 'piece' &&
+              activeTableDrop.pieceId === targetPieceId &&
+              activeTableDrop.position === position) return;
+
+          clearTableDropIndicators();
+          activeTableDrop = null;
           const targetRows = rowsForPiece(targetPieceId);
           if (!targetRows.length) return;
-          const firstRect = targetRows[0].getBoundingClientRect();
-          const lastRect = targetRows[targetRows.length - 1].getBoundingClientRect();
-          const midpoint = (firstRect.top + lastRect.bottom) / 2;
-          const position = event.clientY < midpoint ? 'before' : 'after';
           const indicatorRow = position === 'before' ? targetRows[0] : targetRows[targetRows.length - 1];
           indicatorRow.classList.add(position === 'before' ? 'drop-before' : 'drop-after');
+          // Piece and player cells span every part row, so the last row does not
+          // contain them. Add the matching edge to those spanning cells as well.
+          const spanningEdgeClass = position === 'before' ? 'piece-drop-before' : 'piece-drop-after';
+          targetRows[0].querySelectorAll('.piece-cell, .assignment-cell').forEach(cell => {
+            cell.classList.add(spanningEdgeClass);
+          });
           activeTableDrop = { type: 'piece', pieceId: targetPieceId, position };
           return;
         }
 
+        clearTableDropIndicators();
+        activeTableDrop = null;
         const partRow = event.target.closest('tr[data-part-row]');
         if (!partRow || partRow.dataset.pieceRow !== activeTableDrag.pieceId) return;
         const targetPartId = partRow.dataset.partRow;
