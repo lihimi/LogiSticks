@@ -49,8 +49,38 @@
     .danger-button { color: #a66c6c; }
     .danger-button:hover { border-color: #dfbaba; color: #984b4b; background: #fffafa; }
     .button-count { display: inline-flex; align-items: center; justify-content: center; min-width: 17px; height: 17px; margin-left: 4px; padding: 0 4px; border-radius: 9px; background: #f0f3f8; color: #78859a; font-size: 9px; vertical-align: middle; }
-    .top-actions .quiet-button { padding: 9px 10px; white-space: nowrap; }
-    .top-actions .outline-button { white-space: nowrap; }
+    /* Consistent sizing and appearance for every action in the top menu. */
+    .top-actions > button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 34px;
+      padding: 0 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: #fff;
+      color: #657185;
+      font-size: 10px;
+      font-weight: 650;
+      line-height: 1;
+      white-space: nowrap;
+      box-shadow: none;
+    }
+    .top-actions > button:hover:not(:disabled) {
+      color: var(--accent-dark);
+      border-color: #b9c5dc;
+      background: #fbfcff;
+    }
+    .top-actions .rehearsal-button {
+      border-color: var(--line-strong);
+      background: #fff;
+      color: #657185;
+    }
+    .top-actions .rehearsal-button:hover:not(:disabled) {
+      border-color: #b9c5dc;
+      background: #fbfcff;
+      color: var(--accent-dark);
+    }
     .content-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: 0 2px 8px rgba(34, 48, 74, .025); overflow: hidden; }
     .card-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 15px; border-bottom: 1px solid var(--line); }
     .section-heading { font-size: 12px; font-weight: 720; letter-spacing: -.01em; }
