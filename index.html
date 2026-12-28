@@ -3,10 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f7fb">
+  <meta id="themeColorMeta" name="theme-color" content="#f6f7fb">
+  <meta name="color-scheme" content="light dark">
   <meta name="application-name" content="Logisticks">
   <meta name="description" content="Logisticks is a free percussion planning tool for repertoire, player assignments, instrumentation and stage layouts.">
   <title>Logisticks</title>
+  <script>
+    // Apply the saved appearance before the stylesheet is rendered to avoid a theme flash.
+    try {
+      const savedTheme = localStorage.getItem('logisticks-theme-v1');
+      if (savedTheme === 'dark' || savedTheme === 'light') {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (_) { /* Storage may be unavailable in private or restricted contexts. */ }
+  </script>
   <style>
     :root {
       --ink: #202838;
@@ -50,6 +60,15 @@
     .danger-button:hover { border-color: #dfbaba; color: #984b4b; background: #fffafa; }
     .button-count { display: inline-flex; align-items: center; justify-content: center; min-width: 17px; height: 17px; margin-left: 4px; padding: 0 4px; border-radius: 9px; background: #f0f3f8; color: #78859a; font-size: 9px; vertical-align: middle; }
     /* Consistent sizing and appearance for every action in the top menu. */
+    .theme-toggle {
+      flex: 0 0 34px;
+      width: 34px;
+      min-width: 34px;
+      height: 34px;
+      min-height: 34px;
+      padding: 0 !important;
+      font-size: 16px !important;
+    }
     .top-actions > button {
       display: inline-flex;
       align-items: center;
@@ -516,6 +535,241 @@
       .stage-pdf-layout { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:4mm; }
     }
 
+
+
+    /* Logisticks appearance: dark theme. The stage floor also follows the selected theme
+       while remaining visually distinct from the surrounding workspace. */
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --ink: #e7edf6;
+      --muted: #a7b3c5;
+      --faint: #8290a5;
+      --line: #303b4c;
+      --line-strong: #435066;
+      --panel: #1c2634;
+      --canvas: #111923;
+      --accent: #5578b8;
+      --accent-dark: #91ace5;
+      --accent-soft: #293a56;
+      --green: #70c49a;
+      --red: #e18b8b;
+      --shadow: 0 18px 52px rgba(0, 0, 0, .42);
+    }
+    :root[data-theme="dark"] body { background: var(--canvas); color: var(--ink); }
+    :root[data-theme="dark"] .eyebrow,
+    :root[data-theme="dark"] .section-subtitle,
+    :root[data-theme="dark"] .table-hint,
+    :root[data-theme="dark"] .footer-note,
+    :root[data-theme="dark"] .bottom-note { color: #8d9ab0; }
+    :root[data-theme="dark"] .project-title-input { color: var(--ink); }
+    :root[data-theme="dark"] .project-title-input::placeholder,
+    :root[data-theme="dark"] input::placeholder,
+    :root[data-theme="dark"] textarea::placeholder { color: #77859a; opacity: 1; }
+    :root[data-theme="dark"] .save-status { color: #a0adbf; }
+
+    :root[data-theme="dark"] .outline-button,
+    :root[data-theme="dark"] .danger-button,
+    :root[data-theme="dark"] .top-actions > button,
+    :root[data-theme="dark"] .rehearsal-button,
+    :root[data-theme="dark"] .rehearsal-preview-toggle,
+    :root[data-theme="dark"] .rehearsal-copy,
+    :root[data-theme="dark"] .stage-piece-nav-button,
+    :root[data-theme="dark"] .stage-button:not(.primary),
+    :root[data-theme="dark"] .stage-zoom-tools button,
+    :root[data-theme="dark"] .stage-readout-action {
+      background: #222e3e;
+      border-color: #435168;
+      color: #c3cee0;
+    }
+    :root[data-theme="dark"] .outline-button:hover,
+    :root[data-theme="dark"] .top-actions > button:hover:not(:disabled),
+    :root[data-theme="dark"] .rehearsal-button:hover:not(:disabled),
+    :root[data-theme="dark"] .rehearsal-preview-toggle:hover,
+    :root[data-theme="dark"] .rehearsal-copy:hover:not(:disabled),
+    :root[data-theme="dark"] .stage-piece-nav-button:hover:not(:disabled),
+    :root[data-theme="dark"] .stage-button:not(.primary):hover:not(:disabled),
+    :root[data-theme="dark"] .stage-zoom-tools button:hover:not(:disabled),
+    :root[data-theme="dark"] .stage-readout-action:hover:not(:disabled) {
+      background: #2b3a4f;
+      border-color: #62799d;
+      color: #e2eaff;
+    }
+    :root[data-theme="dark"] .primary-button,
+    :root[data-theme="dark"] .rehearsal-export,
+    :root[data-theme="dark"] .stage-button.primary {
+      background: #5578b8;
+      border-color: #5578b8;
+      color: #fff;
+    }
+    :root[data-theme="dark"] .primary-button:hover,
+    :root[data-theme="dark"] .rehearsal-export:hover:not(:disabled),
+    :root[data-theme="dark"] .stage-button.primary:hover:not(:disabled) {
+      background: #4669a8;
+      border-color: #4669a8;
+      color: #fff;
+    }
+    :root[data-theme="dark"] .danger-button { color: #e0a0a0; }
+    :root[data-theme="dark"] .danger-button:hover { background: #3a292e; border-color: #80515b; color: #ffc0c0; }
+    :root[data-theme="dark"] .button-count { background: #344257; color: #c0cadd; }
+    :root[data-theme="dark"] .content-card { background: var(--panel); border-color: var(--line); box-shadow: 0 2px 10px rgba(0,0,0,.14); }
+    :root[data-theme="dark"] .card-toolbar,
+    :root[data-theme="dark"] .table-footer { background: #1a2431; border-color: var(--line); }
+
+    /* Assignments table */
+    :root[data-theme="dark"] thead th { background: #222e3e; border-bottom-color: var(--line-strong); color: #aab8cd; }
+    :root[data-theme="dark"] thead th + th { border-left-color: #344154; }
+    :root[data-theme="dark"] tbody td { background: #1c2634; border-bottom-color: #303b4b; }
+    :root[data-theme="dark"] tbody td + td { border-left-color: #303b4b; }
+    :root[data-theme="dark"] .piece-cell,
+    :root[data-theme="dark"] .add-player-cell { background: #202c3b; }
+    :root[data-theme="dark"] .row-drag-handle { color: #8190a7; }
+    :root[data-theme="dark"] .row-drag-handle:hover { background: #303e53; color: #c1d0ec; }
+    :root[data-theme="dark"] .row-drag-handle:focus-visible { outline-color: #829bc7; }
+    :root[data-theme="dark"] .piece-name { color: #edf2fb; }
+    :root[data-theme="dark"] .piece-name:focus { box-shadow: 0 1px 0 #829bc7; }
+    :root[data-theme="dark"] .part-name { color: #b7c8e8; }
+    :root[data-theme="dark"] .part-name:focus,
+    :root[data-theme="dark"] .part-description:focus { background: #273448; color: #e1e9f7; box-shadow: 0 0 0 1px #526987; }
+    :root[data-theme="dark"] .part-description { color: #a0aec2; }
+    :root[data-theme="dark"] .part-add-description,
+    :root[data-theme="dark"] .part-placeholder { color: #92a0b5; }
+    :root[data-theme="dark"] .part-placeholder:hover,
+    :root[data-theme="dark"] .part-add-description:hover { color: #b5c9f3; }
+    :root[data-theme="dark"] .cell-delete { color: #8795aa; }
+    :root[data-theme="dark"] .cell-delete:hover,
+    :root[data-theme="dark"] .remove-player:hover { background: #422b32; color: #f0a3a3; }
+    :root[data-theme="dark"] .instrument-chip { background: #2b384a; color: #c4d0e3; }
+    :root[data-theme="dark"] .instrument-chip.needs-abbreviation { background: #463923; color: #e3c18a; }
+    :root[data-theme="dark"] .chip-remove { color: #95a3b8; }
+    :root[data-theme="dark"] .instrument-add { background: #263345; color: #c1cee1; }
+    :root[data-theme="dark"] .instrument-add:hover,
+    :root[data-theme="dark"] .instrument-add:focus { background: #2b3b52; border-color: #657da4; color: #e0e9fb; }
+    :root[data-theme="dark"] .assignment-cell { background: #192330; }
+    :root[data-theme="dark"] .assignment-input { background: #141d28; border-color: #39475b; color: #d3ddec; }
+    :root[data-theme="dark"] .assignment-input.has-value { background: #27364b; border-color: #526b91; color: #c5d6f5; }
+    :root[data-theme="dark"] .assignment-input:disabled { background: #202b39; color: #7e8ba0; }
+    :root[data-theme="dark"] .new-player-input,
+    :root[data-theme="dark"] .player-name-input { color: #c3d0e5; }
+    :root[data-theme="dark"] .new-player-input:focus { background: #253246; border-color: #536b8e; }
+    :root[data-theme="dark"] .remove-player { background: #2a3546; color: #91a0b4; }
+    :root[data-theme="dark"] .empty-state { background: #1c2634 !important; color: #9aa8bc; }
+    :root[data-theme="dark"] .empty-icon { background: #2b394c; color: #aabbd6; }
+    :root[data-theme="dark"] .empty-title { color: #d3ddec; }
+    :root[data-theme="dark"] .add-piece-button { color: #a9bee9; }
+    :root[data-theme="dark"] .add-piece-button:hover { color: #d1def9; }
+
+    /* Search/autocomplete popups */
+    :root[data-theme="dark"] .autocomplete-popup { background: #202b3a; border-color: #435168; box-shadow: 0 12px 32px rgba(0,0,0,.42); }
+    :root[data-theme="dark"] .autocomplete-option { color: #d3ddec; }
+    :root[data-theme="dark"] .autocomplete-abbreviation { color: #c0d0f0; }
+    :root[data-theme="dark"] .autocomplete-full-name,
+    :root[data-theme="dark"] .autocomplete-empty { color: #9aa8bc; }
+    :root[data-theme="dark"] .autocomplete-option:hover,
+    :root[data-theme="dark"] .autocomplete-option.active { background: #30425c; color: #e6edfb; }
+    :root[data-theme="dark"] .autocomplete-option.active { outline-color: #526b92; }
+    :root[data-theme="dark"] .autocomplete-option kbd { color: #9eacc1; }
+    :root[data-theme="dark"] .autocomplete-option mark { background: #455d83; color: #f0f4fc; }
+    :root[data-theme="dark"] .autocomplete-hint { border-top-color: #39465a; color: #97a5ba; }
+
+    /* Rehearsal selection and preview */
+    :root[data-theme="dark"] .rehearsal-panel { background: #202c3b; border-color: var(--line); }
+    :root[data-theme="dark"] .rehearsal-panel-title { color: #c2d0e8; }
+    :root[data-theme="dark"] .rehearsal-panel-help { color: #9aa9be; }
+    :root[data-theme="dark"] .rehearsal-preview { background: #192330; border-color: #39465a; }
+    :root[data-theme="dark"] .rehearsal-preview-title { color: #aab8cd; }
+    :root[data-theme="dark"] .rehearsal-instrument-list li { background: #2b394b; color: #d0dbea; }
+    :root[data-theme="dark"] .rehearsal-no-instruments { color: #9aa8bc; }
+    :root[data-theme="dark"] #plannerTable.rehearsal-mode .piece-cell.rehearsal-piece-selected { background: #2a3b56; box-shadow: inset 4px 0 0 #8ba8e7; }
+    :root[data-theme="dark"] #plannerTable.rehearsal-mode .rehearsal-piece-label { color: #d2def3; }
+    :root[data-theme="dark"] #plannerTable.rehearsal-mode .rehearsal-player-header { background: #273446; }
+    :root[data-theme="dark"] #plannerTable.rehearsal-mode .rehearsal-player-header.rehearsal-player-selected { background: #30435f; color: #e1eaff; box-shadow: inset 0 -3px 0 #8ba8e7; }
+    :root[data-theme="dark"] .rehearsal-player-label { color: #c2cee0; }
+    :root[data-theme="dark"] .rehearsal-selection-pill { background: #405675; color: #e0e9fa; }
+    :root[data-theme="dark"] #plannerTable.rehearsal-mode .rehearsal-cell.rehearsal-included { background: #203c34; }
+    :root[data-theme="dark"] #plannerTable.rehearsal-mode .rehearsal-cell.rehearsal-excluded { background: #202a38; }
+    :root[data-theme="dark"] #plannerTable.rehearsal-mode .rehearsal-cell.rehearsal-empty { background: #1b2633; }
+    :root[data-theme="dark"] #plannerTable.rehearsal-mode .assignment-input { color: #bdc9dc; }
+    :root[data-theme="dark"] #plannerTable.rehearsal-mode .assignment-input.has-value { color: #9bd6b8; }
+    :root[data-theme="dark"] #plannerTable.rehearsal-mode .rehearsal-cell.rehearsal-excluded .assignment-input.has-value { color: #8794a8; }
+    :root[data-theme="dark"] #plannerTable.rehearsal-mode .rehearsal-cell.rehearsal-manual::after { background: #4a3d27; color: #e4c990; }
+
+    /* Modals and instrument/template libraries */
+    :root[data-theme="dark"] .modal,
+    :root[data-theme="dark"] .stage-modal { background: #1c2634; border-color: #435066; color: var(--ink); }
+    :root[data-theme="dark"] .modal-backdrop,
+    :root[data-theme="dark"] .stage-modal-backdrop { background: rgba(3, 7, 13, .72); }
+    :root[data-theme="dark"] .modal-header { border-bottom-color: var(--line); }
+    :root[data-theme="dark"] .modal-subtitle,
+    :root[data-theme="dark"] .overwrite-message { color: #a2afc2; }
+    :root[data-theme="dark"] .modal-close,
+    :root[data-theme="dark"] .stage-modal-close { color: #9caac0; }
+    :root[data-theme="dark"] .stage-modal-title { color: #e0e8f4; }
+    :root[data-theme="dark"] .catalogue-input,
+    :root[data-theme="dark"] .stage-catalogue-search { background: #141e2a; border-color: #435168; color: #e0e8f4; }
+    :root[data-theme="dark"] .catalogue-input:focus,
+    :root[data-theme="dark"] .stage-catalogue-search:focus { border-color: #7e98c4; }
+    :root[data-theme="dark"] .catalogue-row { background: #202c3b; border-color: #3b485b; }
+    :root[data-theme="dark"] .catalogue-row-drop-target { background: #2a3a51; border-color: #7189af; }
+    :root[data-theme="dark"] .catalogue-row input,
+    :root[data-theme="dark"] .catalogue-row select { color: #d1dceb; }
+    :root[data-theme="dark"] .catalogue-row input + input,
+    :root[data-theme="dark"] .catalogue-row select { border-left-color: #3b485b; }
+    :root[data-theme="dark"] .catalogue-drag-handle { color: #95a4ba; }
+    :root[data-theme="dark"] .catalogue-drag-handle:hover { color: #d1def3; background: #34445a; }
+    :root[data-theme="dark"] .catalogue-row button[data-delete-instrument] { color: #9ba9bd; }
+    :root[data-theme="dark"] .catalogue-row button[data-delete-instrument]:hover { background: #422b32; color: #f0a3a3; }
+    :root[data-theme="dark"] .catalogue-empty { border-color: #435168; color: #9aa8bc; }
+    :root[data-theme="dark"] .template-card { background: #202c3b; border-color: #3b485b; }
+    :root[data-theme="dark"] .template-card-title { color: #e0e8f4; }
+    :root[data-theme="dark"] .template-card-badge { background: #344257; color: #bdc9dc; }
+    :root[data-theme="dark"] .template-card-description,
+    :root[data-theme="dark"] .template-library-status { color: #9eacc0; }
+    :root[data-theme="dark"] .template-card-error { color: #e3a0a0; }
+
+    /* Stage Plan workspace */
+    :root[data-theme="dark"] .workspace-tabs { background: #1b2634; border-color: #38465a; }
+    :root[data-theme="dark"] .workspace-tab { color: #9aa8bc; }
+    :root[data-theme="dark"] .workspace-tab.active { background: #34445b; color: #e0e9fa; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+    :root[data-theme="dark"] .stage-field,
+    :root[data-theme="dark"] .stage-piece-nav-field { color: #a2b0c5; }
+    :root[data-theme="dark"] .stage-field input,
+    :root[data-theme="dark"] .stage-piece-select,
+    :root[data-theme="dark"] .stage-dimension-control { color: #d5dfed; background: #202c3b; border-color: #435168; }
+    :root[data-theme="dark"] .stage-dimension-control input#stageWidthInput,
+    :root[data-theme="dark"] .stage-dimension-control input#stageDepthInput { color: #e1e9f5; }
+    :root[data-theme="dark"] .stage-dimension-unit { color: #a0aec2; }
+    :root[data-theme="dark"] .stage-piece-position,
+    :root[data-theme="dark"] .stage-zoom-value { color: #a2b0c4; }
+    :root[data-theme="dark"] .stage-selection-readout { color: #aebbd0; }
+    :root[data-theme="dark"] .stage-selection-readout strong { color: #dbe5f4; }
+    :root[data-theme="dark"] .stage-legend-player { color: #b0bdd0; }
+    :root[data-theme="dark"] .stage-legend-empty,
+    :root[data-theme="dark"] .stage-empty-note,
+    :root[data-theme="dark"] .stage-footer-note { color: #9aa8bc; }
+    :root[data-theme="dark"] .stage-viewport { background: #151f2b; border-color: #3a485b; }
+    :root[data-theme="dark"] #stageSvg { background: #151f2b; }
+    :root[data-theme="dark"] .theme-toggle { width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0; font-size: 16px; }
+    :root[data-theme="dark"] .stage-notes { background: #1b2634; border-color: #3b485b; }
+    :root[data-theme="dark"] .stage-notes-label { color: #c4d0e1; }
+    :root[data-theme="dark"] .stage-notes-help { color: #9caac0; }
+    :root[data-theme="dark"] .stage-notes-input { background: #141e2a; border-color: #435168; color: #e0e8f4; }
+    :root[data-theme="dark"] .stage-catalogue-option { background: #202c3b; border-color: #3b485b; color: #cfdaea; }
+    :root[data-theme="dark"] .stage-catalogue-option:hover { background: #2b3b51; border-color: #657da4; }
+    :root[data-theme="dark"] .stage-catalogue-option strong { color: #c5d5f2; }
+    :root[data-theme="dark"] .stage-catalogue-option small { color: #9ba9bd; }
+    :root[data-theme="dark"] .trap-editor-heading { color: #a6b3c7; }
+    :root[data-theme="dark"] .trap-content-row { background: #202c3b; border-color: #3b485b; color: #cbd6e5; }
+    :root[data-theme="dark"] .trap-content-row.drop-target { background: #2a3a51; border-color: #7189af; }
+    :root[data-theme="dark"] .trap-content-grip { color: #9ba9bd; }
+    :root[data-theme="dark"] .trap-content-action { background: #344257; color: #c7d3e6; }
+    :root[data-theme="dark"] .trap-content-action:hover { background: #405575; color: #e6edfb; }
+    :root[data-theme="dark"] .trap-content-action.remove:hover { background: #492d34; color: #ffc0c0; }
+    :root[data-theme="dark"] .trap-content-empty { border-color: #435168; color: #9eacc0; }
+    :root[data-theme="dark"] .stage-readout-action:disabled { opacity: .35; }
+    :root[data-theme="dark"] .toast { background: #34445b; color: #f1f5fc; }
+    :root[data-theme="dark"] ::selection { background: #49638c; color: #fff; }
+    :root[data-theme="dark"] :focus-visible { outline-color: #8ea9e7; }
+
   </style>
 </head>
 <body>
@@ -536,6 +790,7 @@
             <button class="outline-button" id="exportStageButton" type="button" hidden>↓ &nbsp; Export</button>
             <button class="quiet-button" id="exportButton" type="button">↓ &nbsp; Backup</button>
             <button class="quiet-button" id="importButton" type="button">↑ &nbsp; Restore</button>
+            <button class="outline-button theme-toggle" id="themeToggleButton" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">☾</button>
           </div>
         </header>
 
@@ -708,6 +963,25 @@
       const STORAGE_KEY = 'percussion-planner-v1';
       const $ = (selector, root = document) => root.querySelector(selector);
       const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+      const THEME_STORAGE_KEY = 'logisticks-theme-v1';
+      function applyTheme(theme, persist = false) {
+        const normalizedTheme = theme === 'dark' ? 'dark' : 'light';
+        const isDark = normalizedTheme === 'dark';
+        document.documentElement.dataset.theme = normalizedTheme;
+        const toggle = $('#themeToggleButton');
+        if (toggle) {
+          toggle.textContent = isDark ? '☀' : '☾';
+          toggle.setAttribute('aria-pressed', String(isDark));
+          toggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+          toggle.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+        }
+        const themeColor = $('#themeColorMeta');
+        if (themeColor) themeColor.content = isDark ? '#111923' : '#f6f7fb';
+        if (persist) {
+          try { localStorage.setItem(THEME_STORAGE_KEY, normalizedTheme); }
+          catch (error) { console.warn('Could not save the appearance preference:', error); }
+        }
+      }
       const makeId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
       const blankProject = (title = 'New concert') => ({ id: makeId(), title, players: [], pieces: [], stageWidthM: 12, stageDepthM: 8, stageNotes: '', manualStageObjects: [], trapTables: [], stageObjectOrder: [] });
       const cleanText = value => String(value ?? '').trim();
@@ -804,6 +1078,11 @@
       }
       let state = loadState();
       if (!state.activeProjectId) state.activeProjectId = state.projects[0].id;
+      applyTheme(document.documentElement.dataset.theme || 'light');
+      $('#themeToggleButton').addEventListener('click', () => {
+        applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
+        if (activeWorkspaceView === 'stage') renderStage();
+      });
       let saveTimer = null;
       let toastTimer = null;
       let autocompleteInput = null;
@@ -2645,6 +2924,10 @@
         const viewX = centerX - viewW/2, viewY = centerY - viewH/2;
         const objects = decorateStageObjects(makeStageObjects());
         const borderInset = .02;
+        const darkTheme = document.documentElement.dataset.theme === 'dark';
+        const stageFloorFill = darkTheme ? '#263241' : '#eeece6';
+        const stageBorderStroke = darkTheme ? '#65758a' : '#bfc0bd';
+        const conductorLabelFill = darkTheme ? '#aab8ca' : '#8b8b85';
         let tableDragGhostMarkup = '';
         if (stageInteraction?.type === 'table-content-drag' && stageInteraction.changed && stageInteraction.currentPoint) {
           const draggedInstrument = state.instruments.find(item => item.id === stageInteraction.instrumentId);
@@ -2657,9 +2940,9 @@
           }
         }
         const svgBody = [
-          `<rect x="${-stageW/2}" y="${-stageD/2}" width="${stageW}" height="${stageD}" fill="#eeece6"/>`,
-          `<rect x="${-stageW/2 + borderInset}" y="${-stageD/2 + borderInset}" width="${Math.max(.01, stageW - borderInset*2)}" height="${Math.max(.01, stageD - borderInset*2)}" rx=".06" fill="none" stroke="#bfc0bd" stroke-width=".035"/>`,
-          `<text class="stage-svg-text stage-conductor-label" x="0" y="${-stageD/2 + .36}" text-anchor="middle" dominant-baseline="middle" fill="#8b8b85">CONDUCTOR</text>`,
+          `<rect x="${-stageW/2}" y="${-stageD/2}" width="${stageW}" height="${stageD}" fill="${stageFloorFill}"/>`,
+          `<rect x="${-stageW/2 + borderInset}" y="${-stageD/2 + borderInset}" width="${Math.max(.01, stageW - borderInset*2)}" height="${Math.max(.01, stageD - borderInset*2)}" rx=".06" fill="none" stroke="${stageBorderStroke}" stroke-width=".035"/>`,
+          `<text class="stage-svg-text stage-conductor-label" x="0" y="${-stageD/2 + .36}" text-anchor="middle" dominant-baseline="middle" fill="${conductorLabelFill}">CONDUCTOR</text>`,
           objects.map(object => stageObjectMarkup(object, viewW, includeHandles)).join(''),
           tableDragGhostMarkup
         ].join('');
