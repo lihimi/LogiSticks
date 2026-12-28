@@ -311,33 +311,7 @@
       #plannerTable .assignment-input { font-size: 8px; }
     }
 
-    /* Browser-native PDF export: the print stylesheet isolates a clean, static copy of the complete table. */
-    #pdfPrintRoot { display: none; }
-    @media print {
-      @page { size: A4 landscape; margin: 10mm 9mm; }
-      html, body { width: 100% !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; background: #fff !important; overflow: visible !important; }
-      body > * { display: none !important; }
-      body > #pdfPrintRoot { display: block !important; width: 100% !important; color: #172033 !important; font-family: Arial, Helvetica, sans-serif !important; }
-      #pdfPrintRoot .pdf-heading { margin: 0 0 5mm; padding: 0 0 3mm; border-bottom: 1px solid #d9dee7; }
-      #pdfPrintRoot .pdf-eyebrow { margin: 0 0 1.5mm; color: #718099; font-size: 7pt; font-weight: 700; letter-spacing: 1.2pt; text-transform: uppercase; }
-      #pdfPrintRoot h1 { margin: 0; color: #202838; font-size: 17pt; font-weight: 700; line-height: 1.2; }
-      #pdfPrintRoot .pdf-meta { margin-top: 1.5mm; color: #758196; font-size: 7pt; }
-      #pdfPrintRoot table { width: 100% !important; min-width: 0 !important; max-width: 100% !important; border-collapse: collapse !important; table-layout: fixed !important; }
-      #pdfPrintRoot thead { display: table-header-group; }
-      #pdfPrintRoot tfoot { display: table-footer-group; }
-      #pdfPrintRoot tr { break-inside: avoid; page-break-inside: avoid; }
-      #pdfPrintRoot th, #pdfPrintRoot td { min-width: 0; height: auto !important; padding: 4pt 4.5pt; border: 0.55pt solid #d8dee8; color: #263247; font-size: 7.2pt; line-height: 1.25; text-align: left; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
-      #pdfPrintRoot th { background: #edf1f7 !important; color: #52617a !important; font-size: 7pt; font-weight: 700; }
-      #pdfPrintRoot td.pdf-piece { background: #f7f8fb !important; color: #2e3b51; font-weight: 700; }
-      #pdfPrintRoot td.pdf-part { color: #48566d; }
-      #pdfPrintRoot .pdf-part-name { color: #48566d; font-weight: 500; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
-      #pdfPrintRoot .pdf-part-description { margin-top: 1.5pt; color: #8792a3; font-size: 6.2pt; font-weight: 400; line-height: 1.25; white-space: pre-wrap; overflow-wrap: anywhere; }
-      #pdfPrintRoot td.pdf-instruments { color: #4f5f78; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
-      #pdfPrintRoot td.pdf-assignment { color: #40588f; font-weight: 600; }
-      #pdfPrintRoot .pdf-muted { color: #9aa3b1; font-weight: 400; }
-      #pdfPrintRoot .pdf-empty { padding: 14pt; color: #8994a5; text-align: center; }
-      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    }
+
 
     /* Stage Plan workspace */
     .workspace-tabs { display:flex; gap:4px; margin:0 0 12px; padding:4px; width:max-content; max-width:100%; border:1px solid var(--line); border-radius:10px; background:#eef1f6; }
@@ -691,8 +665,9 @@
   <input class="hidden-file" id="importFileInput" type="file" accept="application/json,.json">
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="autocomplete-popup" id="instrumentAutocomplete" role="listbox" aria-label="Suggestions"></div>
-  <div id="pdfPrintRoot" aria-hidden="true"></div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
   <script>
     (() => {
       'use strict';
@@ -1634,103 +1609,148 @@
         state.projects.forEach(project => { project.pieces.forEach(piece => piece.parts.forEach(part => { part.instruments = part.instruments.filter(id => id !== instrumentId); })); project.manualStageObjects = (project.manualStageObjects || []).filter(object => object.instrumentId !== instrumentId); (project.trapTables || []).forEach(table => { table.items = getTrapTableItems(table).filter(entry => entry.instrumentId !== instrumentId); }); });
         saveState(); renderCatalogue(); renderHeaderCounts(); renderTable(); renderRehearsalPanel();
       }
-      function buildPdfPrintView() {
+      function exportTablePdf() {
+        closeAutocomplete();
+        if (!window.jspdf?.jsPDF) {
+          showToast('PDF export could not load. Check your internet connection and try again.');
+          return;
+        }
+
         const project = activeProject();
         const playerCount = project.players.length;
         const pieceCount = project.pieces.length;
-        const partCount = project.pieces.reduce((total, piece) => total + Math.max(1, piece.parts.length), 0);
         const exportedDate = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date());
         const title = cleanText(project.title) || 'Logisticks';
+        const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const margin = { top: 31, right: 9, bottom: 14, left: 9 };
+        const usableWidth = pageWidth - margin.left - margin.right;
 
-        // Give Part and Instruments a little more room in the export as well,
-        // while keeping the player columns wide enough to remain readable.
-        const maxPieceChars = Math.max(0, ...project.pieces.map(piece => cleanText(piece.name).length));
-        const partRows = project.pieces.flatMap(piece => piece.parts);
-        const maxPartChars = Math.max(0, ...partRows.map(part => cleanText(part.name).length));
-        const maxInstrumentCount = Math.max(0, ...partRows.map(part => (part.instruments || []).length));
-        const pdfClamp = (value, min, max) => Math.max(min, Math.min(max, value));
-        const pieceWidth = pdfClamp(14 + maxPieceChars * 0.10, 14, 18);
-        // Part names and instrument abbreviations are kept on one line in the
-        // export too. Descriptions are deliberately excluded from width sizing
-        // and continue wrapping under their part name.
-        const partWidth = pdfClamp(19 + maxPartChars * 0.14, 19, 29);
-        const instrumentWidth = pdfClamp(22 + maxInstrumentCount * 1.35, 22, 30);
-        let widths;
-        if (playerCount) {
-          // Keep at least a modest share for every player. When many players
-          // are present, proportionally reduce the three descriptive columns.
-          const minimumPlayerShare = 6.5;
-          const descriptorBudget = Math.max(30, 100 - minimumPlayerShare * playerCount);
-          const desired = [pieceWidth, partWidth, instrumentWidth];
-          const desiredTotal = desired.reduce((sum, width) => sum + width, 0);
-          const fitted = desiredTotal > descriptorBudget
-            ? desired.map(width => width * descriptorBudget / desiredTotal)
-            : desired;
-          const remaining = Math.max(0, 100 - fitted.reduce((sum, width) => sum + width, 0));
-          const playerWidth = remaining / playerCount;
-          widths = [...fitted, ...Array(playerCount).fill(playerWidth)];
-        } else {
-          widths = [18, 29, 53];
-        }
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.setTextColor(113, 128, 153);
+        doc.text('LOGISTICKS  ·  ASSIGNMENT TABLE', margin.left, 11);
+        doc.setFontSize(17);
+        doc.setTextColor(32, 40, 56);
+        const titleLines = doc.splitTextToSize(title, usableWidth);
+        doc.text(titleLines, margin.left, 19);
+        const headingBottom = 19 + titleLines.length * 7;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7);
+        doc.setTextColor(117, 129, 150);
+        doc.text(`${pieceCount} piece${pieceCount === 1 ? '' : 's'}  ·  Exported ${exportedDate}`, margin.left, headingBottom + 2);
+        doc.setDrawColor(217, 222, 231);
+        doc.setLineWidth(0.25);
+        doc.line(margin.left, headingBottom + 5, pageWidth - margin.right, headingBottom + 5);
+        margin.top = Math.max(31, headingBottom + 9);
 
-        const colgroup = `<colgroup>${widths.map(width => `<col style="width:${width.toFixed(3)}%">`).join('')}</colgroup>`;
-        const playerHeaders = project.players.map((player, index) => `<th scope="col">${escapeHTML(cleanText(player.name) || `Player ${index + 1}`)}</th>`).join('');
-        const head = `<thead><tr><th scope="col">Piece</th><th scope="col">Part</th><th scope="col">Instruments</th>${playerHeaders}</tr></thead>`;
-
-        let body = '';
+        const headers = ['Piece', 'Part', 'Instruments', ...project.players.map((player, index) => cleanText(player.name) || `Player ${index + 1}`)];
+        const body = [];
         if (!pieceCount) {
-          body = `<tbody><tr><td class="pdf-empty" colspan="${3 + playerCount}">No pieces have been added yet.</td></tr></tbody>`;
+          body.push([{ content: 'No pieces have been added yet.', colSpan: headers.length, styles: { halign: 'center', textColor: [137, 148, 165], cellPadding: 5 } }]);
         } else {
-          body = project.pieces.map(piece => {
+          project.pieces.forEach(piece => {
             const parts = piece.parts.length ? piece.parts : [null];
-            const rowCount = parts.length;
-            return `<tbody class="pdf-piece-group">${parts.map((part, index) => {
-              let row = '<tr>';
-              if (index === 0) {
-                row += `<td class="pdf-piece" rowspan="${rowCount}">${escapeHTML(cleanText(piece.name) || 'Untitled piece')}</td>`;
-              }
-              const partCellMarkup = part
-                ? `<div class="pdf-part-name">${escapeHTML(cleanText(part.name))}</div>${cleanText(part.description) ? `<div class="pdf-part-description">${escapeHTML(part.description)}</div>` : ''}`
-                : '';
-              row += `<td class="pdf-part">${partCellMarkup}</td>`;
+            parts.forEach((part, index) => {
               const selectedInstruments = part
-                ? state.instruments.filter(instrument => (part.instruments || []).includes(instrument.id))
-                : [];
-              row += `<td class="pdf-instruments">${selectedInstruments.map(instrument => escapeHTML(instrument.abbreviation || instrument.fullName)).join(', ')}</td>`;
+                ? state.instruments.filter(instrument => (part.instruments || []).includes(instrument.id)).map(instrument => instrument.abbreviation || instrument.fullName).filter(Boolean).join(', ')
+                : '';
+              const partText = part
+                ? [cleanText(part.name), cleanText(part.description)].filter(Boolean).join('\n')
+                : '';
+              const row = [];
+              if (index === 0) {
+                row.push({ content: cleanText(piece.name) || 'Untitled piece', rowSpan: parts.length });
+              }
+              row.push(partText, selectedInstruments);
               if (index === 0) {
                 project.players.forEach(player => {
                   const selectedPartId = piece.assignments?.[player.id] || '';
                   const selectedPartIndex = piece.parts.findIndex(item => item.id === selectedPartId);
-                  const assignment = selectedPartIndex >= 0
-                    ? partLabel(piece, piece.parts[selectedPartIndex], selectedPartIndex)
-                    : '';
-                  row += `<td class="pdf-assignment" rowspan="${rowCount}">${assignment ? escapeHTML(assignment) : '<span class="pdf-muted">—</span>'}</td>`;
+                  row.push({
+                    content: selectedPartIndex >= 0 ? partLabel(piece, piece.parts[selectedPartIndex], selectedPartIndex) : '—',
+                    rowSpan: parts.length
+                  });
                 });
               }
-              return row + '</tr>';
-            }).join('')}</tbody>`;
-          }).join('');
+              body.push(row);
+            });
+          });
         }
 
-        $('#pdfPrintRoot').innerHTML = `
-          <header class="pdf-heading">
-            <div class="pdf-eyebrow">Logisticks · Assignment table</div>
-            <h1>${escapeHTML(title)}</h1>
-            <div class="pdf-meta">${pieceCount} piece${pieceCount === 1 ? '' : 's'} · ${partCount} part row${partCount === 1 ? '' : 's'} · ${playerCount} player${playerCount === 1 ? '' : 's'} · Exported ${escapeHTML(exportedDate)}</div>
-          </header>
-          <table aria-label="Percussion assignment table">${colgroup}${head}${body}</table>`;
-      }
+        const maxPieceChars = Math.max(0, ...project.pieces.map(piece => cleanText(piece.name).length));
+        const partRows = project.pieces.flatMap(piece => piece.parts);
+        const maxPartChars = Math.max(0, ...partRows.map(part => cleanText(part.name).length));
+        const maxInstrumentCount = Math.max(0, ...partRows.map(part => (part.instruments || []).length));
+        const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+        const desired = [
+          clamp(14 + maxPieceChars * 0.10, 14, 18),
+          clamp(19 + maxPartChars * 0.14, 19, 29),
+          clamp(22 + maxInstrumentCount * 1.35, 22, 30)
+        ];
+        let proportions;
+        if (playerCount) {
+          const minimumPlayerShare = 6.5;
+          const descriptorBudget = Math.max(30, 100 - minimumPlayerShare * playerCount);
+          const desiredTotal = desired.reduce((sum, value) => sum + value, 0);
+          const fitted = desiredTotal > descriptorBudget ? desired.map(value => value * descriptorBudget / desiredTotal) : desired;
+          const remaining = Math.max(0, 100 - fitted.reduce((sum, value) => sum + value, 0));
+          proportions = [...fitted, ...Array(playerCount).fill(remaining / playerCount)];
+        } else {
+          proportions = [18, 29, 53];
+        }
+        const fontSize = playerCount >= 12 ? 4.2 : playerCount >= 9 ? 4.8 : playerCount >= 7 ? 5.3 : 6.1;
+        const columnStyles = {};
+        proportions.forEach((share, index) => { columnStyles[index] = { cellWidth: usableWidth * share / 100 }; });
 
-      function exportTablePdf() {
-        closeAutocomplete();
-        buildPdfPrintView();
-        // The browser uses the document title as the suggested print-to-PDF filename.
-        const previousTitle = document.title;
-        document.title = buildExportFilename('Assignments', 'pdf').replace(/\.pdf$/i, '');
-        window.setTimeout(() => {
-          window.print();
-          document.title = previousTitle;
-        }, 60);
+        doc.autoTable({
+          head: [headers],
+          body,
+          startY: margin.top,
+          margin,
+          tableWidth: usableWidth,
+          columnStyles,
+          theme: 'grid',
+          showHead: 'everyPage',
+          rowPageBreak: 'avoid',
+          styles: {
+            font: 'helvetica', fontSize, cellPadding: 1.35, overflow: 'linebreak',
+            textColor: [38, 50, 71], lineColor: [216, 222, 232], lineWidth: 0.15,
+            valign: 'top', minCellHeight: 5
+          },
+          headStyles: { fillColor: [237, 241, 247], textColor: [82, 97, 122], fontStyle: 'bold', fontSize: Math.max(4.5, fontSize - 0.2) },
+          bodyStyles: { fillColor: [255, 255, 255] },
+          didParseCell(data) {
+            if (data.section === 'body' && data.column.index === 0 && data.cell.raw) {
+              data.cell.styles.fillColor = [247, 248, 251];
+              data.cell.styles.textColor = [46, 59, 81];
+              data.cell.styles.fontStyle = 'bold';
+            }
+            if (data.section === 'body' && data.column.index >= 3 && data.cell.raw) {
+              data.cell.styles.textColor = [64, 88, 143];
+              data.cell.styles.fontStyle = 'bold';
+            }
+            if (data.section === 'body' && data.column.index === 1 && typeof data.cell.raw === 'string' && data.cell.raw.includes('\n')) {
+              data.cell.styles.textColor = [72, 86, 109];
+            }
+          },
+          didDrawPage() {
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const footerUrl = 'https://lihimi.github.io/LogiSticks/';
+            doc.setDrawColor(217, 222, 231);
+            doc.setLineWidth(0.2);
+            doc.line(margin.left, pageHeight - 11, pageWidth - margin.right, pageHeight - 11);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(7);
+            doc.setTextColor(105, 119, 143);
+            const footerY = pageHeight - 6;
+            doc.text(footerUrl, margin.left, footerY);
+            const footerWidth = doc.getTextWidth(footerUrl);
+            doc.link(margin.left, footerY - 3, footerWidth, 4, { url: footerUrl });
+          },
+        });
+
+        doc.save(buildExportFilename('Assignments', 'pdf', project));
       }
 
       function buildAssignmentExportRows() {
@@ -3411,7 +3431,7 @@
       }
       // Native vector PDF export. All stage geometry, labels, legends and notes
       // are written as PDF paths and text; no page-sized bitmap is embedded.
-      function stagePdfVectorPage(data, pageNumber, noteLines = [], continued = false, measureCtx = null) {
+      function stagePdfVectorPage(data, noteLines = [], continued = false, measureCtx = null) {
         const W = 3508, H = 2480, M = 118;
         const PAGE_W = 841.89, PAGE_H = 595.28;
         const sx = PAGE_W / W, sy = PAGE_H / H;
@@ -3524,7 +3544,7 @@
         // Page header: vector text and a vector divider.
         drawText(continued ? 'LOGISTICKS · STAGE PLAN · NOTES' : 'LOGISTICKS · STAGE PLAN',M,112,{size:25,color:'#718099',weight:'700'});
         drawText(fitText(continued ? `${data.title} — Additional notes` : data.title,W-2*M,58,'700'),M,198,{size:58,color:'#202838',weight:'700'});
-        const meta=continued?`${data.pieceLabel} · Additional notes continued · ${data.date}`:`${data.pieceLabel} · Stage ${data.project.stageWidthM} m × ${data.project.stageDepthM} m · Exported ${data.date}`;
+        const meta=continued?`${data.pieceLabel} · Additional notes continued · ${data.date}`:`${data.pieceLabel} · Exported ${data.date}`;
         drawText(fitText(meta,W-2*M,25,'400'),M,264,{size:25,color:'#758196',weight:'400'});
         drawLine(M,310,W-M,310,'#d9dee7',3);
 
@@ -3696,23 +3716,36 @@
           let y=480;const lineHeight=48;
           for(const line of noteLines){drawText(line,M,y,{size:29,color:'#45536a',weight:'400'});y+=lineHeight;}
         }
-        drawText(`Page ${pageNumber}`,W-M,H-58,{size:20,color:'#9aa3b1',weight:'400',align:'right'});
+        // Repeat the app URL footer on every page; the matching PDF link
+        // annotation is added by makeLandscapeVectorPdf().
+        drawLine(M,H-100,W-M,H-100,'#d9dee7',3);
+        drawText('https://lihimi.github.io/LogiSticks/',M,H-48,{size:29,color:'#69778f',weight:'400'});
         return ops.join('\n');
       }
-      function makeLandscapeVectorPdf(pageStreams) {
+      function makeLandscapeVectorPdf(pageStreams, footerWidthPx = 520) {
         const encoder=new TextEncoder(), chunks=[];let length=0;const offsets=[0];
         const push=value=>{const bytes=typeof value==='string'?encoder.encode(value):value;chunks.push(bytes);length+=bytes.length;};
         const addObject=(id,parts)=>{offsets[id]=length;push(`${id} 0 obj\n`);for(const part of parts)push(part);push('\nendobj\n');};
         push('%PDF-1.4\n%');push(new Uint8Array([0xe2,0xe3,0xcf,0xd3]));push('\n');
-        const pageIds=pageStreams.map((_,i)=>5+i*2);
+        const pageIds=pageStreams.map((_,i)=>5+i*3);
+        const footerUrl='https://lihimi.github.io/LogiSticks/';
+        const footerX=118*(841.89/3508);
+        const footerBaseline=48;
+        const footerLinkRect=[
+          footerX,
+          (2480-(footerBaseline+8))*(595.28/2480),
+          (118+footerWidthPx+12)*(841.89/3508),
+          (2480-(footerBaseline-30))*(595.28/2480)
+        ];
         addObject(1,['<< /Type /Catalog /Pages 2 0 R >>']);
         addObject(2,[`<< /Type /Pages /Kids [${pageIds.map(id=>`${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`]);
         addObject(3,['<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>']);
         addObject(4,['<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>']);
         pageStreams.forEach((stream,i)=>{
-          const pageId=pageIds[i],contentId=pageId+1,bytes=encoder.encode(stream);
-          addObject(pageId,[`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R >>`]);
+          const pageId=pageIds[i],contentId=pageId+1,annotationId=pageId+2,bytes=encoder.encode(stream);
+          addObject(pageId,[`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R /Annots [${annotationId} 0 R] >>`]);
           addObject(contentId,[`<< /Length ${bytes.length} >>\nstream\n`,bytes,'\nendstream']);
+          addObject(annotationId,[`<< /Type /Annot /Subtype /Link /Rect [${footerLinkRect.map(value=>Number(value.toFixed(3))).join(' ')}] /Border [0 0 0] /A << /S /URI /URI (${footerUrl}) >> >>`]);
         });
         const xrefOffset=length,total=offsets.length;
         push(`xref\n0 ${total}\n0000000000 65535 f \n`);
@@ -3735,18 +3768,21 @@
           const sidebarNoteLines=data.notes?stagePdfWrapLines(measureCtx,data.notes,sidebarWidth):[];
           const firstCapacity=stagePdfFirstNoteCapacity(data);
           const firstPageNoteLines=sidebarNoteLines.slice(0,firstCapacity);
-          const streams=[stagePdfVectorPage(data,1,firstPageNoteLines,false,measureCtx)];
+          const streams=[stagePdfVectorPage(data,firstPageNoteLines,false,measureCtx)];
           const remainingText=stagePdfUnwrapLines(sidebarNoteLines.slice(firstCapacity));
           measureCtx.font='400 29px Arial, Helvetica, sans-serif';
           const continuationLines=remainingText?stagePdfWrapLines(measureCtx,remainingText,3508-236):[];
           const continuationCapacity=39;
-          let remaining=continuationLines,pageNo=2;
+          let remaining=continuationLines;
           while(remaining.length){
             const lines=remaining.slice(0,continuationCapacity);
-            streams.push(stagePdfVectorPage(data,pageNo,lines,true,measureCtx));
-            remaining=remaining.slice(continuationCapacity);pageNo++;
+            streams.push(stagePdfVectorPage(data,lines,true,measureCtx));
+            remaining=remaining.slice(continuationCapacity);
           }
-          const pdf=makeLandscapeVectorPdf(streams);
+          const footerUrl='https://lihimi.github.io/LogiSticks/';
+          measureCtx.font='400 29px Arial, Helvetica, sans-serif';
+          const footerWidthPx=measureCtx.measureText(footerUrl).width;
+          const pdf=makeLandscapeVectorPdf(streams,footerWidthPx);
           const url=URL.createObjectURL(pdf),anchor=document.createElement('a');
           anchor.href=url;anchor.download=buildExportFilename('Stage Plan','pdf');
           document.body.appendChild(anchor);anchor.click();anchor.remove();
@@ -4069,8 +4105,6 @@
       $('#exportChoiceCsvButton').addEventListener('click', () => { $('#exportChoiceModal').classList.remove('open'); exportTableCsv(); });
       $('#copyChoiceCsvButton').addEventListener('click', () => { $('#exportChoiceModal').classList.remove('open'); copyTableForGoogleDocs(); });
       $('#exportStageButton').addEventListener('click', exportStagePdf);
-      window.addEventListener('beforeprint', () => { if (!$('#pdfPrintRoot').innerHTML.trim()) buildPdfPrintView(); });
-      window.addEventListener('afterprint', () => { $('#pdfPrintRoot').innerHTML = ''; });
       $('#importButton').addEventListener('click', () => $('#importFileInput').click());
       $('#importFileInput').addEventListener('change', event => importBackup(event.target.files?.[0]));
       document.addEventListener('keydown', event => {
