@@ -278,7 +278,8 @@
     .rehearsal-export { border: 0; border-radius: 8px; background: var(--accent); color: #fff; padding: 9px 11px; font-size: 10px; font-weight: 680; }
     .rehearsal-export:hover:not(:disabled) { background: var(--accent-dark); }
     .rehearsal-export:disabled { opacity: .42; cursor: not-allowed; }
-    .rehearsal-copy { border: 1px solid #cbd6e8; border-radius: 8px; background: #fff; color: #4e6596; padding: 9px 11px; font-size: 10px; font-weight: 680; }
+    .rehearsal-copy { display: inline-flex; align-items: center; justify-content: center; gap: 6px; vertical-align: middle; border: 1px solid #cbd6e8; border-radius: 8px; background: #fff; color: #4e6596; padding: 9px 11px; font-size: 10px; font-weight: 680; }
+    .rehearsal-copy-icon { display: block; flex: 0 0 14px; width: 14px; height: 14px; }
     .rehearsal-copy:hover:not(:disabled) { border-color: #aebdd8; background: #f5f7fc; }
     .rehearsal-copy:disabled { opacity: .42; cursor: not-allowed; }
     .rehearsal-preview { margin-top: 12px; padding: 12px 13px; border: 1px solid #e8ecf3; border-radius: 9px; background: #fff; }
@@ -935,8 +936,8 @@
               </div>
               <div class="rehearsal-panel-actions">
                 <button class="rehearsal-preview-toggle" id="rehearsalPreviewToggle" type="button">0 instruments required ▾</button>
-                <button class="rehearsal-export" id="rehearsalExportButton" type="button" disabled>↓ Export .txt</button>
-                <button class="rehearsal-copy" id="rehearsalCopyButton" type="button" disabled>▣ Copy .txt</button>
+                <button class="rehearsal-export" id="rehearsalExportButton" type="button" disabled>↓ Export instrument list</button>
+                <button class="rehearsal-copy" id="rehearsalCopyButton" type="button" disabled><svg class="rehearsal-copy-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.25" y="3.35" width="9.5" height="11" rx="1.45"/><path d="M6 3.35v-.8A1.35 1.35 0 0 1 7.35 1.2h1.3A1.35 1.35 0 0 1 10 2.55v.8M6 7h4M6 9.6h4"/></svg>Copy instrument list</button>
               </div>
             </div>
             <div class="rehearsal-preview" id="rehearsalPreview" hidden>
@@ -4328,6 +4329,37 @@
       $('#workspaceToggleButton').addEventListener('click', () => {
         switchWorkspace(activeWorkspaceView === 'assignments' ? 'stage' : 'assignments');
       });
+      // Workspace shortcut: Cmd+Shift+K on macOS; Ctrl+Shift+K on Windows/Linux.
+      // It is intentionally available while editing: blur the active editor first
+      // so its change handlers run, then persist the latest project state.
+      // Note: some browsers may reserve Ctrl+Shift+K for a developer console.
+      document.addEventListener('keydown', event => {
+        const isMacShortcut = event.metaKey && event.shiftKey && !event.ctrlKey && !event.altKey &&
+          (event.key.toLowerCase() === 'k' || event.code === 'KeyK');
+        const isOtherPlatformShortcut = event.ctrlKey && event.shiftKey && !event.metaKey && !event.altKey &&
+          (event.key.toLowerCase() === 'k' || event.code === 'KeyK');
+        if (!(isMacShortcut || isOtherPlatformShortcut) || event.repeat || event.isComposing) return;
+
+        const modalIsOpen = !!document.querySelector(
+          '.modal-backdrop.open, .stage-modal-backdrop.open'
+        );
+        if (modalIsOpen) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        const focusedEditor = document.activeElement;
+        if (focusedEditor instanceof HTMLElement && (
+          focusedEditor.matches('input, textarea, select, [role="textbox"]') ||
+          focusedEditor.isContentEditable ||
+          !!focusedEditor.closest('[contenteditable="true"]')
+        )) {
+          focusedEditor.blur(); // Flush native change/focusout handlers before hiding the view.
+        }
+        saveState(); // Ensure the latest edits are persisted before switching workspaces.
+        closeAutocomplete();
+        $('#fileMenu').open = false;
+        switchWorkspace(activeWorkspaceView === 'assignments' ? 'stage' : 'assignments');
+      }, true);
       $('#stagePieceSelect').addEventListener('change', event => selectStagePiece(event.target.value));
       $('#stagePiecePrev').addEventListener('click', () => navigateStagePiece(-1));
       $('#stagePieceNext').addEventListener('click', () => navigateStagePiece(1));
@@ -4606,8 +4638,12 @@
         if (event.key !== 'Escape') return;
         if ($('#fileMenu').open) { $('#fileMenu').open = false; return; }
         if ($('#overwriteModal').classList.contains('open')) { finishOverwriteDialog('cancel'); return; }
-        if ($('#instrumentModal').classList.contains('open')) closeInstrumentModal();
-        if ($('#templateModal').classList.contains('open')) closeTemplateLibrary();
+        if ($('#instrumentModal').classList.contains('open')) { closeInstrumentModal(); return; }
+        if ($('#templateModal').classList.contains('open')) { closeTemplateLibrary(); return; }
+        if (rehearsalMode) {
+          toggleRehearsalMode();
+          event.preventDefault();
+        }
       });
 
       // Table edits and actions
