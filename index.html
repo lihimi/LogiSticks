@@ -46,15 +46,14 @@
     .app-shell { display: block; min-height: 100vh; }
     .main { flex: 1; min-width: 0; padding: 30px clamp(20px, 3.2vw, 48px) 42px; }
     .main-inner { max-width: 1500px; margin: 0 auto; }
-    .top-line { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 22px; }
-    .eyebrow { color: #929bab; font-weight: 750; font-size: 10px; text-transform: uppercase; letter-spacing: .13em; margin-bottom: 7px; }
-    .project-title-input { display: block; width: min(620px, 65vw); padding: 0; color: var(--ink); border: 0; outline: 0; background: transparent; font-size: clamp(24px, 3vw, 34px); font-weight: 690; letter-spacing: -.045em; }
+    .top-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 18px; }
+    .eyebrow { color: #929bab; font-weight: 750; font-size: 10px; text-transform: uppercase; letter-spacing: .13em; margin-bottom: 5px; }
+    .project-title-input { display: block; width: min(620px, 65vw); padding: 0; color: var(--ink); border: 0; outline: 0; background: transparent; font-size: clamp(24px, 3vw, 34px); font-weight: 690; line-height: 1.12; letter-spacing: -.045em; }
     .project-title-input::placeholder { color: #bbc2cd; }
     .project-title-input:focus { box-shadow: 0 2px 0 #b8c5df; }
-    /* Keep the toolbar to one compact row. File-related actions are grouped
-       in a single disclosure menu; the two everyday controls stay visible. */
-    .top-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; width: auto; max-width: 100%; }
-    .top-actions-main { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    /* One ordered toolbar: save status, everyday actions, export menu,
+       workspace switcher, then the independent theme control. */
+    .top-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; width: auto; max-width: 100%; }
     .toolbar-action,
     .file-menu-summary {
       display: inline-flex;
@@ -80,11 +79,37 @@
       border-color: #b9c5dc;
       background: #fbfcff;
     }
+    /* Keep both toolbar toggles dimensionally stable when their labels change. */
+    #rehearsalModeButton {
+      width: 100px;
+      min-width: 100px;
+      flex: 0 0 100px;
+      padding-left: 8px;
+      padding-right: 8px;
+      text-align: center;
+    }
+    #workspaceToggleButton { width: 96px; min-width: 96px; flex: 0 0 96px; text-align: center; }
     .file-menu { position: relative; }
     .file-menu > summary { list-style: none; user-select: none; }
     .file-menu > summary::-webkit-details-marker { display: none; }
-    .file-menu-summary::after { content: '⌄'; margin-left: 2px; color: var(--muted); font-size: 11px; }
-    .file-menu[open] .file-menu-summary::after { content: '⌃'; }
+    /* A single CSS-drawn chevron keeps the Import / Export button width stable.
+       Rotate the same fixed-size shape instead of swapping unequal text glyphs. */
+    .file-menu-summary::after {
+      content: '';
+      display: inline-block;
+      flex: 0 0 7px;
+      width: 7px;
+      height: 7px;
+      margin-left: 2px;
+      border-right: 1.5px solid var(--muted);
+      border-bottom: 1.5px solid var(--muted);
+      transform: rotate(45deg) translateY(-1px);
+      transform-origin: center;
+      transition: transform .14s ease;
+    }
+    .file-menu[open] .file-menu-summary::after {
+      transform: rotate(225deg) translateY(-1px);
+    }
     .file-menu-summary:focus-visible,
     .file-menu-popover button:focus-visible { outline: 2px solid #aebbd4; outline-offset: 2px; }
     .file-menu-popover {
@@ -122,7 +147,7 @@
     #assignmentExportMenuItems[hidden],
     #fileMenuStageExportButton[hidden] { display: none; }
     .file-menu-divider { height: 1px; margin: 3px 5px; background: var(--line); }
-    .top-actions-meta { display: flex; align-items: center; gap: 9px; min-height: 34px; }
+    .top-actions-meta { display: flex; align-items: center; min-height: 34px; }
     .save-status { display: inline-flex; gap: 6px; align-items: center; color: #879282; font-size: 10px; margin: 0; white-space: nowrap; }
     .save-dot { width: 6px; height: 6px; border-radius: 50%; background: #5da37f; }
     .save-status.saving .save-dot { background: #d3a45a; }
@@ -343,8 +368,8 @@
 
     @media (max-width: 860px) {
       .main { padding: 24px 18px 34px; }
-      .top-line { align-items: flex-start; flex-direction: column; margin-bottom: 22px; }
-      .top-actions { align-self: flex-start; justify-content: flex-start; width: 100%; }
+      .top-line { align-items: flex-start; flex-direction: column; gap: 5px; margin-bottom: 18px; }
+      .top-actions { align-self: flex-start; justify-content: flex-start; flex-wrap: wrap; width: 100%; }
       .project-title-input { width: min(620px, 90vw); }
     }
     @media (max-width: 620px) {
@@ -411,8 +436,8 @@
 
 
     /* Stage Plan workspace */
-    .workspace-tabs { display:flex; gap:4px; margin:0 0 12px; padding:4px; width:max-content; max-width:100%; border:1px solid var(--line); border-radius:10px; background:#eef1f6; }
-    .workspace-tab { border:0; border-radius:7px; padding:8px 13px; background:transparent; color:#778397; font-size:10px; font-weight:700; }
+    .workspace-tabs { display:flex; flex:0 0 auto; align-items:center; gap:3px; margin:0; padding:3px; width:max-content; max-width:100%; min-height:34px; box-sizing:border-box; border:1px solid var(--line); border-radius:9px; background:#eef1f6; }
+    .workspace-tab { border:0; border-radius:6px; padding:6px 10px; background:transparent; color:#778397; font-size:10px; line-height:1.2; font-weight:700; white-space:nowrap; }
     .workspace-tab.active { color:#40588f; background:#fff; box-shadow:0 1px 3px rgba(32,45,68,.08); }
     .player-color-input { flex:0 0 13px; width:13px; height:13px; padding:0; margin:0 5px 0 0; border:1px solid rgba(32,40,56,.18); border-radius:50%; overflow:hidden; background:transparent; cursor:pointer; }
     .player-color-input::-webkit-color-swatch-wrapper { padding:0; }
@@ -821,6 +846,42 @@
     :root[data-theme="dark"] ::selection { background: #49638c; color: #fff; }
     :root[data-theme="dark"] :focus-visible { outline-color: #8ea9e7; }
 
+
+
+    /* Keep the title and toolbar layout predictable. The previous flex-wrap
+       allowed the toolbar to drop to a second row at arbitrary widths, using
+       the large desktop gap and making the title area look uneven. Switch to
+       a deliberate stacked layout at a fixed breakpoint instead. */
+    @media (min-width: 1321px) {
+      .top-line {
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 18px;
+      }
+      .top-line > div:first-child {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .top-actions {
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+      }
+    }
+    @media (max-width: 1320px) {
+      .top-line {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: 5px;
+      }
+      .top-actions {
+        align-self: flex-start;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        width: 100%;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -832,37 +893,33 @@
             <div class="eyebrow">Logisticks</div>
             <input id="projectTitle" class="project-title-input" type="text" placeholder="Name this project" aria-label="Project title" maxlength="120">
           </div>
-          <div class="top-actions">
-            <div class="top-actions-main">
-              <details class="file-menu" id="fileMenu">
-                <summary class="toolbar-action file-menu-summary">Import / Export</summary>
-                <div class="file-menu-popover" role="group" aria-label="Import and export actions">
-                  <div id="assignmentExportMenuItems">
-                    <button type="button" id="fileMenuExportPdfButton">↓ &nbsp; Export assignments · PDF</button>
-                    <button type="button" id="fileMenuExportCsvButton">↓ &nbsp; Export assignments · CSV</button>
-                    <button type="button" id="fileMenuCopyGoogleDocsButton"><svg class="menu-action-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.25" y="3.35" width="9.5" height="11" rx="1.45"/><path d="M6 3.35v-.8A1.35 1.35 0 0 1 7.35 1.2h1.3A1.35 1.35 0 0 1 10 2.55v.8M6 7h4M6 9.6h4"/></svg> Copy assignments for Google Docs</button>
-                  </div>
-                  <button type="button" id="fileMenuStageExportButton" hidden>↓ &nbsp; Export stage plan · PDF</button>
-                  <div class="file-menu-divider" aria-hidden="true"></div>
-                  <button type="button" id="importButton">↑ &nbsp; Restore from backup…</button>
-                  <button type="button" id="exportButton">↓ &nbsp; Create backup…</button>
-                  <button type="button" id="templatesButton">▤ &nbsp; Templates…</button>
-                </div>
-              </details>
-              <button class="toolbar-action" id="rehearsalModeButton" type="button">♫ &nbsp; Plan rehearsal</button>
-              <button class="toolbar-action" id="manageInstrumentsButton" type="button">Manage instruments <span class="button-count" id="instrumentCount">0</span></button>
-            </div>
+          <div class="top-actions" aria-label="Application toolbar">
             <div class="top-actions-meta">
               <div class="save-status" id="saveStatus"><span class="save-dot"></span><span id="saveText">Saved</span></div>
+            </div>
+            <button class="toolbar-action" id="rehearsalModeButton" type="button">Plan rehearsal</button>
+            <button class="toolbar-action" id="manageInstrumentsButton" type="button">Manage instruments <span class="button-count" id="instrumentCount">0</span></button>
+            <details class="file-menu" id="fileMenu">
+              <summary class="toolbar-action file-menu-summary">Import / Export</summary>
+              <div class="file-menu-popover" role="group" aria-label="Import and export actions">
+                <div id="assignmentExportMenuItems">
+                  <button type="button" id="fileMenuExportPdfButton">↓ &nbsp; Export assignments · PDF</button>
+                  <button type="button" id="fileMenuExportCsvButton">↓ &nbsp; Export assignments · CSV</button>
+                  <button type="button" id="fileMenuCopyGoogleDocsButton"><svg class="menu-action-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.25" y="3.35" width="9.5" height="11" rx="1.45"/><path d="M6 3.35v-.8A1.35 1.35 0 0 1 7.35 1.2h1.3A1.35 1.35 0 0 1 10 2.55v.8M6 7h4M6 9.6h4"/></svg> Copy assignments for Google Docs</button>
+                </div>
+                <button type="button" id="fileMenuStageExportButton" hidden>↓ &nbsp; Export stage plan · PDF</button>
+                <div class="file-menu-divider" aria-hidden="true"></div>
+                <button type="button" id="importButton">↑ &nbsp; Restore from backup…</button>
+                <button type="button" id="exportButton">↓ &nbsp; Create backup…</button>
+                <button type="button" id="templatesButton">▤ &nbsp; Templates…</button>
+              </div>
+            </details>
+            <button type="button" class="toolbar-action" id="workspaceToggleButton" aria-label="Switch to Stage Plan" title="Switch to Stage Plan">Stage Plan</button>
+            <div class="top-actions-meta">
               <button class="outline-button theme-toggle" id="themeToggleButton" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">☾</button>
             </div>
           </div>
         </header>
-
-        <nav class="workspace-tabs" aria-label="Planner views">
-          <button type="button" class="workspace-tab active" data-view-tab="assignments" aria-selected="true">Assignments</button>
-          <button type="button" class="workspace-tab" data-view-tab="stage" aria-selected="false">Stage Plan</button>
-        </nav>
 
         <section class="content-card">
           <div id="assignmentsView">
@@ -1397,7 +1454,7 @@
         rehearsalOverrides = Object.create(null);
         rehearsalPreviewExpanded = false;
         document.body.classList.remove('rehearsal-mode');
-        $('#rehearsalModeButton').textContent = '♫  Plan rehearsal';
+        $('#rehearsalModeButton').textContent = 'Plan rehearsal';
         renderRehearsalPanel();
       }
       function toggleRehearsalMode() {
@@ -3122,11 +3179,11 @@
         $('.main').classList.toggle('stage-view-active', activeWorkspaceView === 'stage');
         $('#assignmentsView').hidden = activeWorkspaceView !== 'assignments';
         $('#stagePlanView').hidden = activeWorkspaceView !== 'stage';
-        $$('[data-view-tab]').forEach(button => {
-          const active = button.dataset.viewTab === activeWorkspaceView;
-          button.classList.toggle('active', active);
-          button.setAttribute('aria-selected', String(active));
-        });
+        const workspaceToggle = $('#workspaceToggleButton');
+        const targetWorkspaceLabel = activeWorkspaceView === 'assignments' ? 'Stage Plan' : 'Assignments';
+        workspaceToggle.textContent = targetWorkspaceLabel;
+        workspaceToggle.setAttribute('aria-label', `Switch to ${targetWorkspaceLabel}`);
+        workspaceToggle.title = `Switch to ${targetWorkspaceLabel}`;
         $('#assignmentExportMenuItems').hidden = activeWorkspaceView !== 'assignments';
         $('#fileMenuStageExportButton').hidden = activeWorkspaceView !== 'stage';
         $('#rehearsalModeButton').hidden = activeWorkspaceView !== 'assignments';
@@ -4268,7 +4325,9 @@
         }
         selectStagePiece(pieces[nextIndex].id);
       }
-      $$('[data-view-tab]').forEach(button => button.addEventListener('click', () => switchWorkspace(button.dataset.viewTab)));
+      $('#workspaceToggleButton').addEventListener('click', () => {
+        switchWorkspace(activeWorkspaceView === 'assignments' ? 'stage' : 'assignments');
+      });
       $('#stagePieceSelect').addEventListener('change', event => selectStagePiece(event.target.value));
       $('#stagePiecePrev').addEventListener('click', () => navigateStagePiece(-1));
       $('#stagePieceNext').addEventListener('click', () => navigateStagePiece(1));
