@@ -54,6 +54,11 @@
     /* One ordered toolbar: save status, everyday actions, export menu,
        workspace switcher, then the independent theme control. */
     .top-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; width: auto; max-width: 100%; }
+    /* In Stage Plan, keep the current piece selector in the global toolbar so
+       it remains visible while the stage canvas is in view. */
+    .top-stage-piece-nav { flex: 0 1 auto; min-width: 0; gap: 5px; padding: 0; border: 0; }
+    .top-stage-piece-nav[hidden] { display: none !important; }
+    .top-stage-piece-nav .stage-piece-select { width: 175px; min-width: 135px; max-width: 175px; }
     .toolbar-action,
     .file-menu-summary {
       display: inline-flex;
@@ -89,6 +94,7 @@
       text-align: center;
     }
     #workspaceToggleButton { width: 96px; min-width: 96px; flex: 0 0 96px; text-align: center; }
+    #manageInstrumentsButton[hidden], #addStageObjectButton[hidden] { display: none !important; }
     /* Fast, consistent tooltips reserved for controls with keyboard shortcuts. */
     .shortcut-tooltip { position: relative; }
     .shortcut-tooltip[data-tooltip]::after {
@@ -222,17 +228,44 @@
       font-size: 16px !important;
     }
     .content-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: 0 2px 8px rgba(34, 48, 74, .025); overflow: hidden; }
+    /* Each workspace owns its vertical scrollbar. This avoids browser clamping
+       the page scroll position when switching between views of different heights. */
+    #assignmentsView, #stagePlanView {
+      height: 100%;
+      min-height: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      scrollbar-gutter: stable;
+      -webkit-overflow-scrolling: touch;
+    }
+    /* The assignment workspace uses the table itself as its vertical
+       scroller. This keeps the column headings attached to the row viewport
+       while the workspace retains its own independent position. */
+    #assignmentsView {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #assignmentsView > .card-toolbar,
+    #assignmentsView > .rehearsal-panel,
+    #assignmentsView > .table-footer { flex: 0 0 auto; }
+    #assignmentsView > .table-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+    }
     .card-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 15px; border-bottom: 1px solid var(--line); }
     .section-heading { font-size: 12px; font-weight: 720; letter-spacing: -.01em; }
     .section-subtitle { color: #929bab; font-size: 10px; margin-top: 3px; }
     .table-hint { color: #9aa3b0; font-size: 9px; text-align: right; }
-    .table-scroll { overflow: auto; width: 100%; }
+    .table-scroll { overflow: auto; width: 100%; flex: 1 1 auto; min-height: 0; }
     table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 0; table-layout: fixed; }
     /* Piece stays compact; Part and Instruments share the remaining descriptive width in fitTableColumns(). */
     col.piece-col, col.part-col, col.instrument-col { width: auto; }
     col.player-col { width: 60px; }
     col.add-player-col { width: 64px; }
-    thead th { height: 35px; padding: 0 7px; text-align: left; background: #f8f9fc; border-bottom: 1px solid var(--line-strong); color: #7e899b; font-size: 8px; font-weight: 760; letter-spacing: .045em; text-transform: uppercase; white-space: nowrap; }
+    thead th { position: sticky; top: 0; z-index: 8; height: 35px; padding: 0 7px; text-align: left; background: #f8f9fc; border-bottom: 1px solid var(--line-strong); color: #7e899b; font-size: 8px; font-weight: 760; letter-spacing: .045em; text-transform: uppercase; white-space: nowrap; }
     thead th + th { border-left: 1px solid #edf0f4; }
     thead th:first-child { padding-left: 11px; }
     tbody td { border-bottom: 1px solid #edf0f4; padding: 5px 6px; height: auto; vertical-align: middle; background: white; }
@@ -434,6 +467,9 @@
       .card-toolbar { align-items: flex-start; flex-direction: column; }
       .table-hint { text-align: left; }
       .top-actions { gap: 7px; width: 100%; max-width: 100%; }
+      .top-stage-piece-nav { flex: 1 1 100%; min-width: 0; padding: 2px 0 0; border-left: 0; }
+      .top-stage-piece-nav .stage-piece-nav { flex: 1; min-width: 0; }
+      .top-stage-piece-nav .stage-piece-select { flex: 1; width: auto; min-width: 0; max-width: none; }
       .top-actions-main { gap: 6px; }
       .toolbar-action, .file-menu-summary { padding: 0 9px; font-size: 9px; }
       .top-actions-meta { gap: 7px; }
@@ -450,7 +486,7 @@
     body { overflow-x: hidden; }
     .project-title-input { width: min(620px, 100%); max-width: 100%; }
     .main, .main-inner, .content-card, .table-scroll { min-width: 0; max-width: 100%; }
-    .table-scroll { overflow-x: auto !important; overflow-y: visible !important; width: 100%; }
+    .table-scroll { overflow: auto !important; width: 100%; flex: 1 1 auto; min-height: 0; }
     #plannerTable { width: 100%; min-width: 100%; max-width: none; table-layout: fixed; }
     #plannerTable th, #plannerTable td { min-width: 0; overflow-wrap: normal; }
     #plannerTable thead th { height: auto; min-height: 31px; padding: 5px 4px; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
@@ -526,7 +562,6 @@
     .stage-piece-nav-button:hover:not(:disabled) { border-color:#b9c5dc; background:#fbfcff; color:var(--accent-dark); }
     .stage-piece-nav-button:disabled { opacity:.35; cursor:not-allowed; }
     .stage-piece-select { min-width:150px; max-width:220px; }
-    .stage-piece-position { min-width:31px; color:#929daf; font-size:9px; font-variant-numeric:tabular-nums; text-align:center; }
     .stage-piece-select:focus, .stage-piece-nav-button:focus-visible { border-color:#aab8d2; box-shadow:0 0 0 2px rgba(80,105,167,.08); outline:0; }
     .stage-button { border:1px solid var(--line-strong); border-radius:7px; background:#fff; color:#617089; padding:8px 10px; font-size:9px; font-weight:680; white-space:nowrap; }
     .stage-button:hover:not(:disabled) { border-color:#b9c5dc; background:#fbfcff; color:var(--accent-dark); }
@@ -657,7 +692,6 @@
       .stage-piece-nav-field { flex:1 1 100%; }
       .stage-piece-nav { flex:1; min-width:0; }
       .stage-piece-select { min-width:0; max-width:none; flex:1; }
-      .stage-piece-position { min-width:38px; }
       .stage-plan { padding:0 10px 12px; }
       .stage-viewport { padding:8px; }
       .main.stage-view-active #stageSvg { max-height:72vh; }
@@ -922,9 +956,12 @@
         min-width: 0;
       }
       .top-actions {
-        flex: 0 0 auto;
+        flex: 0 1 auto;
         flex-wrap: nowrap;
+        min-width: 0;
       }
+      .top-stage-piece-nav { flex-shrink: 1; }
+      .top-stage-piece-nav .stage-piece-select { width: clamp(135px, 12vw, 175px); }
     }
     @media (max-width: 1320px) {
       .top-line {
@@ -941,6 +978,13 @@
       }
     }
 
+    /* Give Stage Plan a little more of the available screen height. Its canvas
+       and notes are taller than the assignments table, so reduce only the
+       bottom breathing room in this workspace while keeping the footer note
+       visible below the card. The workspace-height helper reads these values. */
+    .main.stage-view-active { padding-bottom: 10px; }
+    .main.stage-view-active .bottom-note { margin-top: 8px; }
+
   </style>
 </head>
 <body>
@@ -956,8 +1000,16 @@
             <div class="top-actions-meta">
               <div class="save-status" id="saveStatus"><span class="save-dot"></span><span id="saveText">Saved</span></div>
             </div>
+            <div class="stage-piece-nav-field top-stage-piece-nav" id="topStagePieceNav" role="group" aria-label="Stage piece navigation" hidden>
+              <div class="stage-piece-nav">
+                <button class="stage-piece-nav-button shortcut-tooltip" id="stagePiecePrev" type="button" aria-label="Previous piece" aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" data-tooltip="⌘ + ← (Mac) / Ctrl + ← (Windows/Linux)" disabled>‹</button>
+                <select id="stagePieceSelect" class="stage-piece-select" aria-label="Choose piece for stage plan"><option value="">No piece selected</option></select>
+                <button class="stage-piece-nav-button shortcut-tooltip" id="stagePieceNext" type="button" aria-label="Next piece" aria-keyshortcuts="Meta+ArrowRight Control+ArrowRight" data-tooltip="⌘ + → (Mac) / Ctrl + → (Windows/Linux)" disabled>›</button>
+              </div>
+            </div>
             <button class="toolbar-action shortcut-tooltip" id="rehearsalModeButton" type="button">Plan rehearsal</button>
             <button class="toolbar-action" id="manageInstrumentsButton" type="button">Manage instruments <span class="button-count" id="instrumentCount">0</span></button>
+            <button class="toolbar-action" id="addStageObjectButton" type="button" aria-label="Add object to stage plan" hidden>＋ Add object</button>
             <details class="file-menu" id="fileMenu">
               <summary class="toolbar-action file-menu-summary">Import / Export</summary>
               <div class="file-menu-popover" role="group" aria-label="Import and export actions">
@@ -1016,18 +1068,8 @@
             <div class="stage-toolbar">
               <div><div class="section-heading">Stage Plan</div><div class="section-subtitle">Arrange physical instruments and trap tables. Small instruments can be represented as text entries on a trap table.</div></div>
               <div class="stage-tools">
-                <div class="stage-piece-nav-field">
-                  <span>Piece</span>
-                  <div class="stage-piece-nav" aria-label="Stage piece navigation">
-                    <button class="stage-piece-nav-button shortcut-tooltip" id="stagePiecePrev" type="button" aria-label="Previous piece" aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" data-tooltip="⌘ + ← (Mac) / Ctrl + ← (Windows/Linux)" disabled>‹</button>
-                    <select id="stagePieceSelect" class="stage-piece-select" aria-label="Choose piece for stage plan"><option value="">No piece selected</option></select>
-                    <button class="stage-piece-nav-button shortcut-tooltip" id="stagePieceNext" type="button" aria-label="Next piece" aria-keyshortcuts="Meta+ArrowRight Control+ArrowRight" data-tooltip="⌘ + → (Mac) / Ctrl + → (Windows/Linux)" disabled>›</button>
-                  </div>
-                  <span id="stagePiecePosition" class="stage-piece-position" aria-live="polite">0 of 0</span>
-                </div>
                 <label class="stage-field"><span>Width:</span><span class="stage-dimension-control"><input id="stageWidthInput" type="number" min="1" max="100" step="0.1" value="12" aria-label="Stage width in metres"><span class="stage-dimension-unit" aria-hidden="true">m</span></span></label>
                 <label class="stage-field"><span>Depth:</span><span class="stage-dimension-control"><input id="stageDepthInput" type="number" min="1" max="100" step="0.1" value="8" aria-label="Stage depth in metres"><span class="stage-dimension-unit" aria-hidden="true">m</span></span></label>
-                <button class="stage-button primary" id="addStageObjectButton" type="button">＋ Add object</button>
                 <button class="stage-button" id="generateTrapTablesButton" type="button" hidden>＋ Generate trap tables</button>
               </div>
             </div>
@@ -2498,6 +2540,9 @@
       // Stage Plan state is session-scoped for the selected piece/zoom/selection;
       // physical layout data is saved in the project and global instrument catalogue.
       let activeWorkspaceView = 'assignments';
+      // Remember each panel's scrollTop explicitly. Browsers can reset an
+      // element's scrollTop when its parent is hidden with display:none.
+      const workspaceScrollPositions = { assignments: 0, stage: 0 };
       let stageSelectedPieceId = '';
       // When keyboard navigation steps beyond the first/last piece, remember
       // which end the empty selection belongs to. Further steps outward stay
@@ -3219,8 +3264,6 @@
         const emptyAtStart = stagePieceBoundary !== 'end';
         $('#stagePiecePrev').disabled = !hasPieces || (pieceIndex < 0 && emptyAtStart);
         $('#stagePieceNext').disabled = !hasPieces || (pieceIndex < 0 && !emptyAtStart);
-        $('#stagePiecePosition').textContent = `${pieceIndex >= 0 ? pieceIndex + 1 : 0} of ${project.pieces.length}`;
-        $('#stagePiecePosition').title = pieceIndex >= 0 ? `Piece ${pieceIndex + 1} of ${project.pieces.length}` : 'No piece selected';
         const scene = buildStageSvgMarkup();
         const svg = $('#stageSvg');
         svg.setAttribute('viewBox', scene.viewBox);
@@ -3243,11 +3286,57 @@
           stageSelectedKeys.clear(); stagePrimaryKey = null;
         }
       }
+      function updateWorkspaceScrollAreaHeight() {
+        const card = $('.content-card');
+        const main = $('.main');
+        const note = $('.bottom-note');
+        if (!card || !main || !note) return;
+
+        // Keep the app header visible and give the active workspace the
+        // remaining viewport height. On very short screens, allow the page to
+        // grow rather than collapsing the editor to an unusable sliver.
+        const cardTop = card.getBoundingClientRect().top;
+        const mainStyle = getComputedStyle(main);
+        const noteStyle = getComputedStyle(note);
+        const bottomSpace = note.offsetHeight + (parseFloat(noteStyle.marginTop) || 0) +
+          (parseFloat(mainStyle.paddingBottom) || 0);
+        const available = Math.floor(window.innerHeight - cardTop - bottomSpace);
+        card.style.height = `${Math.max(260, available)}px`;
+      }
+
       function switchWorkspace(view) {
-        activeWorkspaceView = view === 'stage' ? 'stage' : 'assignments';
+        const nextWorkspaceView = view === 'stage' ? 'stage' : 'assignments';
+        const previousWorkspaceView = activeWorkspaceView;
+        const viewElements = {
+          assignments: $('#assignmentsView'),
+          stage: $('#stagePlanView')
+        };
+
+        // Save before hiding: display:none can make browsers reset scrollTop.
+        // Assignments now scrolls inside its table viewport so the header can
+        // remain sticky; Stage Plan continues to scroll at the workspace level.
+        const readWorkspaceScroll = workspace => {
+          if (workspace === 'assignments') {
+            return $('.table-scroll', viewElements.assignments)?.scrollTop || 0;
+          }
+          return viewElements.stage.scrollTop;
+        };
+        const restoreWorkspaceScroll = (workspace, position) => {
+          if (workspace === 'assignments') {
+            const scroller = $('.table-scroll', viewElements.assignments);
+            if (scroller) scroller.scrollTop = position;
+          } else {
+            viewElements.stage.scrollTop = position;
+          }
+        };
+        if (nextWorkspaceView !== previousWorkspaceView) {
+          workspaceScrollPositions[previousWorkspaceView] = readWorkspaceScroll(previousWorkspaceView);
+        }
+
+        activeWorkspaceView = nextWorkspaceView;
         $('.main').classList.toggle('stage-view-active', activeWorkspaceView === 'stage');
-        $('#assignmentsView').hidden = activeWorkspaceView !== 'assignments';
-        $('#stagePlanView').hidden = activeWorkspaceView !== 'stage';
+        viewElements.assignments.hidden = activeWorkspaceView !== 'assignments';
+        viewElements.stage.hidden = activeWorkspaceView !== 'stage';
         const workspaceToggle = $('#workspaceToggleButton');
         const targetWorkspaceLabel = activeWorkspaceView === 'assignments' ? 'Stage Plan' : 'Assignments';
         workspaceToggle.textContent = targetWorkspaceLabel;
@@ -3260,8 +3349,26 @@
         $('#assignmentExportMenuItems').hidden = activeWorkspaceView !== 'assignments';
         $('#fileMenuStageExportButton').hidden = activeWorkspaceView !== 'stage';
         $('#rehearsalModeButton').hidden = activeWorkspaceView !== 'assignments';
+        // The toolbar action changes with the active workspace: instrument
+        // catalogue in Assignments, stage-object creation in Stage Plan.
+        $('#manageInstrumentsButton').hidden = activeWorkspaceView === 'stage';
+        $('#addStageObjectButton').hidden = activeWorkspaceView !== 'stage';
+        $('#topStagePieceNav').hidden = activeWorkspaceView !== 'stage';
         if (activeWorkspaceView === 'stage') { closeAutocomplete(); renderStage(); }
+        updateWorkspaceScrollAreaHeight();
+
+        if (nextWorkspaceView !== previousWorkspaceView) {
+          const restorePosition = workspaceScrollPositions[nextWorkspaceView];
+          // Restore only after the target panel is visible and has a measurable
+          // scroll range. A second frame allows renderStage/layout to settle.
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            restoreWorkspaceScroll(nextWorkspaceView, restorePosition);
+          }));
+        }
       }
+
+      window.addEventListener('resize', () => requestAnimationFrame(updateWorkspaceScrollAreaHeight));
+      requestAnimationFrame(updateWorkspaceScrollAreaHeight);
       function findStageObject(key) {
         const [kind, id] = String(key || '').split(':');
         if (kind === 'auto') return state.instruments.find(item => item.id === id) || null;
