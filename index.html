@@ -3746,7 +3746,7 @@
         return {
           project, piece, players, instruments,
           title: cleanText(project.title) || 'Logisticks',
-          pieceLabel: piece ? (cleanText(piece.name) || 'Untitled piece') : 'No piece selected',
+          pieceLabel: piece ? (cleanText(piece.name) || 'Untitled piece') : '',
           date: new Intl.DateTimeFormat(undefined,{year:'numeric',month:'long',day:'numeric'}).format(new Date()),
           notes: String(project.stageNotes || '').trim(),
           scene: stagePdfScene()
@@ -3779,11 +3779,14 @@
       // legend is long, notes continue on their own full-width vector pages.
       function stagePdfLegendBottom(data) {
         let y=390;
-        y+=54; // Players heading.
-        if(data.players.length){
-          for(const player of data.players){ y+=43; if(y>1230) break; }
-        }else y+=44;
-        y+=28+54; // Gap and instrument-abbreviation heading.
+        if(data.piece){
+          y+=54; // Players heading.
+          if(data.players.length){
+            for(const player of data.players){ y+=43; if(y>1230) break; }
+          }else y+=44;
+          y+=28; // Gap before instrument abbreviations.
+        }
+        y+=54; // Instrument-abbreviation heading.
         if(data.instruments.length){
           for(const instrument of data.instruments){ y+=40; if(y>2240) break; }
         }
@@ -3919,7 +3922,10 @@
         // Page header: vector text and a vector divider.
         drawText(continued ? 'LOGISTICKS · STAGE PLAN · NOTES' : 'LOGISTICKS · STAGE PLAN',M,112,{size:25,color:'#718099',weight:'700'});
         drawText(fitText(continued ? `${data.title} — Additional notes` : data.title,W-2*M,58,'700'),M,198,{size:58,color:'#202838',weight:'700'});
-        const meta=continued?`${data.pieceLabel} · Additional notes continued · ${data.date}`:`${data.pieceLabel} · Exported ${data.date}`;
+        const metaParts = continued
+          ? [data.pieceLabel, 'Additional notes continued', data.date]
+          : [data.pieceLabel, `Exported ${data.date}`];
+        const meta = metaParts.filter(Boolean).join(' · ');
         drawText(fitText(meta,W-2*M,25,'400'),M,264,{size:25,color:'#758196',weight:'400'});
         drawLine(M,310,W-M,310,'#d9dee7',3);
 
@@ -4058,15 +4064,18 @@
           const lx=2960, lw=W-M-lx;
           let y=390;
           const section=heading=>{drawText(heading,lx,y,{size:31,color:'#4e5d73',weight:'700'});y+=54;};
-          section('Players');
-          if(data.players.length){
-            for(const player of data.players){
-              drawGlobalCircle(lx+11,y-9,10,player.color||'#7890bd','#d2d7df',2);
-              drawText(fitText(player.name||'Unnamed player',lw-48,26,'400'),lx+38,y,{size:26,color:'#45536a',weight:'400'});
-              y+=43; if(y>1230)break;
-            }
-          }else{drawText('No assigned players for this piece.',lx,y,{size:25,color:'#8994a5',weight:'400'});y+=44;}
-          y+=28;section('Instrument abbreviations');
+          if(data.piece){
+            section('Players');
+            if(data.players.length){
+              for(const player of data.players){
+                drawGlobalCircle(lx+11,y-9,10,player.color||'#7890bd','#d2d7df',2);
+                drawText(fitText(player.name||'Unnamed player',lw-48,26,'400'),lx+38,y,{size:26,color:'#45536a',weight:'400'});
+                y+=43; if(y>1230)break;
+              }
+            }else{drawText('No assigned players for this piece.',lx,y,{size:25,color:'#8994a5',weight:'400'});y+=44;}
+            y+=28;
+          }
+          section('Instrument abbreviations');
           if(data.instruments.length){
             for(const instrument of data.instruments){
               drawText(fitText(instrument.abbreviation||'—',125,24,'700'),lx,y,{size:24,color:'#405476',weight:'700'});
