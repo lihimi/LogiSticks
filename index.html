@@ -89,6 +89,61 @@
       text-align: center;
     }
     #workspaceToggleButton { width: 96px; min-width: 96px; flex: 0 0 96px; text-align: center; }
+    /* Fast, consistent tooltips reserved for controls with keyboard shortcuts. */
+    .shortcut-tooltip { position: relative; }
+    .shortcut-tooltip[data-tooltip]::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      z-index: 3000;
+      top: calc(100% + 7px);
+      left: 50%;
+      transform: translate(-50%, -2px);
+      padding: 7px 9px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 6px;
+      background: #202838;
+      color: #fff;
+      box-shadow: 0 5px 16px rgba(20, 29, 45, .2);
+      font-size: 11px;
+      font-weight: 550;
+      line-height: 1.3;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .08s ease, transform .08s ease, visibility 0s linear .08s;
+    }
+    .shortcut-tooltip[data-tooltip]:hover::after,
+    .shortcut-tooltip[data-tooltip]:focus-within::after,
+    .shortcut-tooltip[data-tooltip]:focus-visible::after {
+      transform: translate(-50%, 0);
+      opacity: 1;
+      visibility: visible;
+      transition-delay: 0s;
+    }
+    /* Undo/Redo live inside a card with overflow:hidden. Their shortcut hints
+       are rendered in a body-level floating element so the card cannot clip them. */
+    .shortcut-tooltip-portal[data-tooltip]::after { display: none !important; }
+    .shortcut-tooltip-floating {
+      position: fixed;
+      z-index: 100000;
+      display: none;
+      max-width: calc(100vw - 16px);
+      padding: 7px 9px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 6px;
+      background: #202838;
+      color: #fff;
+      box-shadow: 0 5px 16px rgba(20, 29, 45, .2);
+      font-size: 11px;
+      font-weight: 550;
+      line-height: 1.3;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .08s ease;
+    }
+    .shortcut-tooltip-floating.is-visible { opacity: 1; }
     .file-menu { position: relative; }
     .file-menu > summary { list-style: none; user-select: none; }
     .file-menu > summary::-webkit-details-marker { display: none; }
@@ -261,7 +316,7 @@
     .add-piece-button { border: 0; background: transparent; color: #566d9e; font-size: 10px; font-weight: 690; padding: 7px 2px; }
     .add-piece-button:hover { color: var(--accent-dark); }
     .footer-note { color: #a0a8b4; font-size: 9px; }
-    .bottom-note { color: #a2aab6; font-size: 9px; text-align: center; margin-top: 16px; }
+    .bottom-note { color: #a2aab6; font-size: 9px; text-align: center; line-height: 1.5; margin-top: 16px; }
 
     [hidden] { display: none !important; }
     .rehearsal-button { border: 1px solid #cbd6e8; background: #f5f7fc; color: #4e6596; border-radius: 8px; padding: 9px 11px; font-size: 10px; font-weight: 680; }
@@ -483,7 +538,7 @@
     /* Keep object details on one fixed-height line so selecting an object never
        changes the vertical position of the stage canvas. Long details truncate,
        while the action buttons remain visible. */
-    .stage-selection-readout { display:flex; align-items:center; gap:0; box-sizing:border-box; width:100%; height:22px; min-height:22px; color:#718097; font-size:10px; white-space:nowrap; overflow:hidden; }
+    .stage-selection-readout { display:flex; align-items:center; gap:0; box-sizing:border-box; width:100%; height:22px; min-height:22px; color:#718097; font-size:10px; white-space:nowrap; overflow:visible; }
     .stage-selection-readout strong { color:#43536d; }
     .stage-readout-details { display:block; flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .stage-selection-readout-wrap { min-width:0; flex:1; }
@@ -576,7 +631,10 @@
     .stage-readout-action:hover:not(:disabled) { border-color:#b9c5dc; background:#f8faff; }
     .stage-readout-action:disabled { opacity:.38; cursor:not-allowed; }
     .stage-layer-actions { display:inline-flex; align-items:center; gap:2px; margin-left:8px; }
-    .stage-layer-actions .stage-readout-action { margin-left:0; }
+    .stage-layer-tooltip-anchor { position:relative; display:inline-flex; flex:0 0 auto; align-items:center; pointer-events:auto; }
+    .stage-layer-tooltip-anchor > .stage-readout-action { margin-left:0; }
+    /* Disabled layer buttons remain hoverable through their wrapper so their shortcut hint is still discoverable. */
+    .stage-layer-tooltip-anchor > .stage-readout-action:disabled { pointer-events:none; }
     .stage-pdf-page { color:#172033; font-family:Arial,Helvetica,sans-serif; }
     .stage-pdf-heading { margin:0 0 5mm; padding-bottom:3mm; border-bottom:1px solid #d9dee7; }
     .stage-pdf-eyebrow { color:#718099; font-size:7pt; font-weight:700; letter-spacing:1.2pt; text-transform:uppercase; margin-bottom:1.5mm; }
@@ -898,7 +956,7 @@
             <div class="top-actions-meta">
               <div class="save-status" id="saveStatus"><span class="save-dot"></span><span id="saveText">Saved</span></div>
             </div>
-            <button class="toolbar-action" id="rehearsalModeButton" type="button">Plan rehearsal</button>
+            <button class="toolbar-action shortcut-tooltip" id="rehearsalModeButton" type="button">Plan rehearsal</button>
             <button class="toolbar-action" id="manageInstrumentsButton" type="button">Manage instruments <span class="button-count" id="instrumentCount">0</span></button>
             <details class="file-menu" id="fileMenu">
               <summary class="toolbar-action file-menu-summary">Import / Export</summary>
@@ -915,7 +973,7 @@
                 <button type="button" id="templatesButton">▤ &nbsp; Templates…</button>
               </div>
             </details>
-            <button type="button" class="toolbar-action" id="workspaceToggleButton" aria-label="Switch to Stage Plan" title="Switch to Stage Plan">Stage Plan</button>
+            <button type="button" class="toolbar-action shortcut-tooltip" id="workspaceToggleButton" aria-label="Switch to Stage Plan" aria-keyshortcuts="Meta+Shift+K Control+Shift+K" aria-description="⌘ + Shift + K (Mac) / Ctrl + Shift + K (Windows/Linux)" data-tooltip="⌘ + Shift + K (Mac) / Ctrl + Shift + K (Windows/Linux)">Stage Plan</button>
             <div class="top-actions-meta">
               <button class="outline-button theme-toggle" id="themeToggleButton" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">☾</button>
             </div>
@@ -961,9 +1019,9 @@
                 <div class="stage-piece-nav-field">
                   <span>Piece</span>
                   <div class="stage-piece-nav" aria-label="Stage piece navigation">
-                    <button class="stage-piece-nav-button" id="stagePiecePrev" type="button" aria-label="Previous piece" title="Previous piece" disabled>‹</button>
+                    <button class="stage-piece-nav-button shortcut-tooltip" id="stagePiecePrev" type="button" aria-label="Previous piece" aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" data-tooltip="⌘ + ← (Mac) / Ctrl + ← (Windows/Linux)" disabled>‹</button>
                     <select id="stagePieceSelect" class="stage-piece-select" aria-label="Choose piece for stage plan"><option value="">No piece selected</option></select>
-                    <button class="stage-piece-nav-button" id="stagePieceNext" type="button" aria-label="Next piece" title="Next piece" disabled>›</button>
+                    <button class="stage-piece-nav-button shortcut-tooltip" id="stagePieceNext" type="button" aria-label="Next piece" aria-keyshortcuts="Meta+ArrowRight Control+ArrowRight" data-tooltip="⌘ + → (Mac) / Ctrl + → (Windows/Linux)" disabled>›</button>
                   </div>
                   <span id="stagePiecePosition" class="stage-piece-position" aria-live="polite">0 of 0</span>
                 </div>
@@ -981,8 +1039,8 @@
                   <span class="stage-zoom-value" id="stageZoomValue">100%</span>
                   <button type="button" id="stageZoomIn" aria-label="Zoom in" title="Zoom in">＋</button>
                   <button type="button" id="stageFitButton" title="Fit stage to workspace">Fit</button>
-                  <button type="button" id="stageUndoButton" title="Undo stage change" disabled>↶</button>
-                  <button type="button" id="stageRedoButton" title="Redo stage change" disabled>↷</button>
+                  <button type="button" id="stageUndoButton" class="shortcut-tooltip shortcut-tooltip-portal" aria-label="Undo stage change" aria-keyshortcuts="Meta+Z Control+Z" data-tooltip="⌘ + Z (Mac) / Ctrl + Z (Windows/Linux)" disabled>↶</button>
+                  <button type="button" id="stageRedoButton" class="shortcut-tooltip shortcut-tooltip-portal" aria-label="Redo stage change" aria-keyshortcuts="Meta+Shift+Z Control+Shift+Z" data-tooltip="⌘ + Shift + Z (Mac) / Ctrl + Shift + Z (Windows/Linux)" disabled>↷</button>
                 </div>
               </div>
               <div class="stage-viewport" id="stageViewport">
@@ -1455,7 +1513,12 @@
         rehearsalOverrides = Object.create(null);
         rehearsalPreviewExpanded = false;
         document.body.classList.remove('rehearsal-mode');
-        $('#rehearsalModeButton').textContent = 'Plan rehearsal';
+        const rehearsalButton = $('#rehearsalModeButton');
+        rehearsalButton.textContent = 'Plan rehearsal';
+        rehearsalButton.removeAttribute('title');
+        rehearsalButton.removeAttribute('data-tooltip');
+        rehearsalButton.removeAttribute('aria-description');
+        rehearsalButton.removeAttribute('aria-keyshortcuts');
         renderRehearsalPanel();
       }
       function toggleRehearsalMode() {
@@ -1470,7 +1533,12 @@
         rehearsalOverrides = Object.create(null);
         rehearsalPreviewExpanded = false;
         document.body.classList.add('rehearsal-mode');
-        $('#rehearsalModeButton').textContent = '×  Exit selection';
+        const rehearsalButton = $('#rehearsalModeButton');
+        rehearsalButton.textContent = '×  Exit selection';
+        rehearsalButton.removeAttribute('title');
+        rehearsalButton.setAttribute('data-tooltip', 'Esc');
+        rehearsalButton.setAttribute('aria-description', 'Escape');
+        rehearsalButton.setAttribute('aria-keyshortcuts', 'Escape');
         renderTable();
         renderRehearsalPanel();
       }
@@ -1913,7 +1981,7 @@
           return;
         }
         list.innerHTML = state.instruments.map(item => `<div class="catalogue-row" data-catalogue-row="${escapeHTML(item.id)}">
-          <button type="button" class="catalogue-drag-handle" data-catalogue-handle="${escapeHTML(item.id)}" draggable="true" title="Drag to reorder · Option/Alt + ↑ / ↓ to move" aria-label="Reorder ${escapeHTML(item.fullName)}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown">⠿</button>
+          <button type="button" class="catalogue-drag-handle shortcut-tooltip" data-catalogue-handle="${escapeHTML(item.id)}" draggable="true" data-tooltip="Option + ↑ / ↓ (Mac) / Alt + ↑ / ↓ (Windows/Linux)" aria-label="Reorder ${escapeHTML(item.fullName)}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown">⠿</button>
           <input type="text" value="${escapeHTML(item.abbreviation)}" data-catalogue-id="${escapeHTML(item.id)}" data-catalogue-field="abbreviation" maxlength="24" aria-label="Abbreviation for ${escapeHTML(item.fullName)}" placeholder="Abbreviation" title="Unique abbreviation">
           <input type="text" value="${escapeHTML(item.fullName)}" data-catalogue-id="${escapeHTML(item.id)}" data-catalogue-field="fullName" maxlength="80" aria-label="Full name" placeholder="Full name">
           <select data-catalogue-id="${escapeHTML(item.id)}" data-catalogue-field="shape" aria-label="Stage representation for ${escapeHTML(item.fullName)}"><option value="rectangle" ${item.shape === 'rectangle' ? 'selected' : ''}>Rectangle</option><option value="circle" ${item.shape === 'circle' ? 'selected' : ''}>Circle</option><option value="tabletop" ${item.shape === 'tabletop' ? 'selected' : ''}>On trap table</option></select>
@@ -3083,7 +3151,7 @@
       function stageLayerButtonsMarkup(objects) {
         const canMoveForward = !!findSelectedLayerTarget(objects, 1);
         const canMoveBackward = !!findSelectedLayerTarget(objects, -1);
-        return `<span class="stage-layer-actions" aria-label="Object stacking order"><button type="button" class="stage-readout-action" data-stage-layer="forward" title="Move in front of the next overlapping object · Cmd/Ctrl+Shift+↑" aria-label="Move in front of the next overlapping object" ${canMoveForward ? '' : 'disabled'}>↑ Forward</button><button type="button" class="stage-readout-action" data-stage-layer="backward" title="Move behind the next overlapping object · Cmd/Ctrl+Shift+↓" aria-label="Move behind the next overlapping object" ${canMoveBackward ? '' : 'disabled'}>↓ Backward</button></span>`;
+        return `<span class="stage-layer-actions" aria-label="Object stacking order"><span class="shortcut-tooltip stage-layer-tooltip-anchor" data-tooltip="⌘ + Shift + ↑ (Mac) / Ctrl + Shift + ↑ (Windows/Linux)"><button type="button" class="stage-readout-action" data-stage-layer="forward" aria-keyshortcuts="Meta+Shift+ArrowUp Control+Shift+ArrowUp" aria-label="Move in front of the next overlapping object" ${canMoveForward ? '' : 'disabled'}>↑ Forward</button></span><span class="shortcut-tooltip stage-layer-tooltip-anchor" data-tooltip="⌘ + Shift + ↓ (Mac) / Ctrl + Shift + ↓ (Windows/Linux)"><button type="button" class="stage-readout-action" data-stage-layer="backward" aria-keyshortcuts="Meta+Shift+ArrowDown Control+Shift+ArrowDown" aria-label="Move behind the next overlapping object" ${canMoveBackward ? '' : 'disabled'}>↓ Backward</button></span></span>`;
       }
       function updateStageSelectionReadout(objects) {
         const readout = $('#stageSelectionReadout');
@@ -3184,7 +3252,11 @@
         const targetWorkspaceLabel = activeWorkspaceView === 'assignments' ? 'Stage Plan' : 'Assignments';
         workspaceToggle.textContent = targetWorkspaceLabel;
         workspaceToggle.setAttribute('aria-label', `Switch to ${targetWorkspaceLabel}`);
-        workspaceToggle.title = `Switch to ${targetWorkspaceLabel}`;
+        const workspaceShortcutHint = '⌘ + Shift + K (Mac) / Ctrl + Shift + K (Windows/Linux)';
+        workspaceToggle.removeAttribute('title');
+        workspaceToggle.setAttribute('data-tooltip', workspaceShortcutHint);
+        workspaceToggle.setAttribute('aria-description', workspaceShortcutHint);
+        workspaceToggle.setAttribute('aria-keyshortcuts', 'Meta+Shift+K Control+Shift+K');
         $('#assignmentExportMenuItems').hidden = activeWorkspaceView !== 'assignments';
         $('#fileMenuStageExportButton').hidden = activeWorkspaceView !== 'stage';
         $('#rehearsalModeButton').hidden = activeWorkspaceView !== 'assignments';
@@ -4374,6 +4446,76 @@
       $('#stageZoomIn').addEventListener('click', () => zoomStage(1.2));
       $('#stageZoomOut').addEventListener('click', () => zoomStage(1/1.2));
       $('#stageFitButton').addEventListener('click', () => { stageZoom = 1; stagePan = {x:0,y:0}; renderStage(); });
+      // Render Undo/Redo shortcut hints at the document layer. The stage lives
+      // inside a rounded content card with overflow:hidden, which otherwise clips
+      // the normal CSS pseudo-element tooltip.
+      function attachFloatingShortcutTooltip(button) {
+        if (!button || !button.dataset.tooltip) return;
+        const tooltip = document.createElement('div');
+        tooltip.className = 'shortcut-tooltip-floating';
+        tooltip.id = button.id + 'ShortcutTooltip';
+        tooltip.setAttribute('role', 'tooltip');
+        tooltip.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(tooltip);
+        let isShown = false;
+
+        function positionTooltip() {
+          if (!isShown) return;
+          const rect = button.getBoundingClientRect();
+          const tipRect = tooltip.getBoundingClientRect();
+          const edge = 8;
+          const left = Math.max(edge, Math.min(
+            window.innerWidth - tipRect.width - edge,
+            rect.left + (rect.width - tipRect.width) / 2
+          ));
+          let top = rect.bottom + 7;
+          if (top + tipRect.height > window.innerHeight - edge) {
+            top = rect.top - tipRect.height - 7;
+          }
+          top = Math.max(edge, Math.min(window.innerHeight - tipRect.height - edge, top));
+          tooltip.style.left = `${left}px`;
+          tooltip.style.top = `${top}px`;
+        }
+
+        function showTooltip() {
+          if (button.disabled) return;
+          const text = button.dataset.tooltip || '';
+          if (!text) return;
+          tooltip.textContent = text;
+          isShown = true;
+          tooltip.style.display = 'block';
+          tooltip.classList.remove('is-visible');
+          positionTooltip();
+          tooltip.setAttribute('aria-hidden', 'false');
+          button.setAttribute('aria-describedby', tooltip.id);
+          requestAnimationFrame(() => {
+            if (isShown) tooltip.classList.add('is-visible');
+          });
+        }
+
+        function hideTooltip() {
+          isShown = false;
+          tooltip.classList.remove('is-visible');
+          tooltip.setAttribute('aria-hidden', 'true');
+          tooltip.style.display = 'none';
+          if (button.getAttribute('aria-describedby') === tooltip.id) {
+            button.removeAttribute('aria-describedby');
+          }
+        }
+
+        function hideUnlessStillActive() {
+          if (document.activeElement !== button && !button.matches(':hover')) hideTooltip();
+        }
+
+        button.addEventListener('pointerenter', showTooltip);
+        button.addEventListener('pointerleave', hideUnlessStillActive);
+        button.addEventListener('focus', showTooltip);
+        button.addEventListener('blur', hideUnlessStillActive);
+        window.addEventListener('scroll', positionTooltip, true);
+        window.addEventListener('resize', positionTooltip);
+      }
+      attachFloatingShortcutTooltip($('#stageUndoButton'));
+      attachFloatingShortcutTooltip($('#stageRedoButton'));
       $('#stageUndoButton').addEventListener('click', stageUndo);
       $('#stageRedoButton').addEventListener('click', stageRedo);
       $('#addStageObjectButton').addEventListener('click', openStageObjectModal);
@@ -4565,8 +4707,11 @@
           navigateStagePiece(navKey);
           return;
         }
-        if (modified && !event.altKey && event.key.toLowerCase() === 'z' && !editable) {
-          event.preventDefault(); if (event.shiftKey) stageRedo(); else stageUndo(); return;
+        const historyModified = (event.metaKey || event.ctrlKey) && !event.altKey;
+        if (historyModified && event.key.toLowerCase() === 'z' && !editable) {
+          event.preventDefault();
+          if (event.shiftKey) stageRedo(); else stageUndo();
+          return;
         }
         if (editable) return;
         if (target === $('#stageSvg') || target === $('#stageViewport') || target.closest?.('[data-object-key]')) {
