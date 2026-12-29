@@ -19,6 +19,7 @@
   </script>
   <style>
     :root {
+      color-scheme: light;
       --ink: #202838;
       --muted: #788294;
       --faint: #a3acb9;
@@ -45,13 +46,84 @@
     .app-shell { display: block; min-height: 100vh; }
     .main { flex: 1; min-width: 0; padding: 30px clamp(20px, 3.2vw, 48px) 42px; }
     .main-inner { max-width: 1500px; margin: 0 auto; }
-    .top-line { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 29px; }
+    .top-line { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 22px; }
     .eyebrow { color: #929bab; font-weight: 750; font-size: 10px; text-transform: uppercase; letter-spacing: .13em; margin-bottom: 7px; }
     .project-title-input { display: block; width: min(620px, 65vw); padding: 0; color: var(--ink); border: 0; outline: 0; background: transparent; font-size: clamp(24px, 3vw, 34px); font-weight: 690; letter-spacing: -.045em; }
     .project-title-input::placeholder { color: #bbc2cd; }
     .project-title-input:focus { box-shadow: 0 2px 0 #b8c5df; }
-    .top-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-    .save-status { display: inline-flex; gap: 6px; align-items: center; color: #879282; font-size: 10px; margin-right: 7px; white-space: nowrap; }
+    /* Keep the toolbar to one compact row. File-related actions are grouped
+       in a single disclosure menu; the two everyday controls stay visible. */
+    .top-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; width: auto; max-width: 100%; }
+    .top-actions-main { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .toolbar-action,
+    .file-menu-summary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 34px;
+      padding: 0 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: #fff;
+      color: #657185;
+      font-size: 10px;
+      font-weight: 650;
+      line-height: 1.15;
+      white-space: nowrap;
+      box-shadow: none;
+      cursor: pointer;
+    }
+    .toolbar-action:hover:not(:disabled),
+    .file-menu-summary:hover {
+      color: var(--accent-dark);
+      border-color: #b9c5dc;
+      background: #fbfcff;
+    }
+    .file-menu { position: relative; }
+    .file-menu > summary { list-style: none; user-select: none; }
+    .file-menu > summary::-webkit-details-marker { display: none; }
+    .file-menu-summary::after { content: '⌄'; margin-left: 2px; color: var(--muted); font-size: 11px; }
+    .file-menu[open] .file-menu-summary::after { content: '⌃'; }
+    .file-menu-summary:focus-visible,
+    .file-menu-popover button:focus-visible { outline: 2px solid #aebbd4; outline-offset: 2px; }
+    .file-menu-popover {
+      position: absolute;
+      top: calc(100% + 7px);
+      left: 0;
+      z-index: 60;
+      display: grid;
+      gap: 2px;
+      min-width: 218px;
+      padding: 5px;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+    .file-menu-popover button {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-height: 34px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 10px;
+      font-weight: 560;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .file-menu-popover button:hover { background: var(--accent-soft); color: var(--accent-dark); }
+    .file-menu-popover .menu-action-icon { flex: 0 0 14px; display: block; margin-right: 1px; }
+    #assignmentExportMenuItems { display: grid; gap: 2px; }
+    #assignmentExportMenuItems[hidden],
+    #fileMenuStageExportButton[hidden] { display: none; }
+    .file-menu-divider { height: 1px; margin: 3px 5px; background: var(--line); }
+    .top-actions-meta { display: flex; align-items: center; gap: 9px; min-height: 34px; }
+    .save-status { display: inline-flex; gap: 6px; align-items: center; color: #879282; font-size: 10px; margin: 0; white-space: nowrap; }
     .save-dot { width: 6px; height: 6px; border-radius: 50%; background: #5da37f; }
     .save-status.saving .save-dot { background: #d3a45a; }
     .outline-button, .danger-button { border: 1px solid var(--line-strong); background: #fff; color: #657185; border-radius: 8px; padding: 9px 11px; font-size: 10px; }
@@ -59,7 +131,6 @@
     .danger-button { color: #a66c6c; }
     .danger-button:hover { border-color: #dfbaba; color: #984b4b; background: #fffafa; }
     .button-count { display: inline-flex; align-items: center; justify-content: center; min-width: 17px; height: 17px; margin-left: 4px; padding: 0 4px; border-radius: 9px; background: #f0f3f8; color: #78859a; font-size: 9px; vertical-align: middle; }
-    /* Consistent sizing and appearance for every action in the top menu. */
     .theme-toggle {
       flex: 0 0 34px;
       width: 34px;
@@ -67,38 +138,8 @@
       height: 34px;
       min-height: 34px;
       padding: 0 !important;
+      border-radius: 50% !important;
       font-size: 16px !important;
-    }
-    .top-actions > button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 34px;
-      padding: 0 12px;
-      border: 1px solid var(--line-strong);
-      border-radius: 8px;
-      background: #fff;
-      color: #657185;
-      font-size: 10px;
-      font-weight: 650;
-      line-height: 1;
-      white-space: nowrap;
-      box-shadow: none;
-    }
-    .top-actions > button:hover:not(:disabled) {
-      color: var(--accent-dark);
-      border-color: #b9c5dc;
-      background: #fbfcff;
-    }
-    .top-actions .rehearsal-button {
-      border-color: var(--line-strong);
-      background: #fff;
-      color: #657185;
-    }
-    .top-actions .rehearsal-button:hover:not(:disabled) {
-      border-color: #b9c5dc;
-      background: #fbfcff;
-      color: var(--accent-dark);
     }
     .content-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: 0 2px 8px rgba(34, 48, 74, .025); overflow: hidden; }
     .card-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 15px; border-bottom: 1px solid var(--line); }
@@ -263,7 +304,7 @@
       .overwrite-actions button { width: 100%; }
     }
     .add-instrument-row { display: grid; grid-template-columns: minmax(100px, .7fr) minmax(140px, 1.1fr) 110px auto; gap: 7px; margin-bottom: 15px; }
-    .catalogue-input { flex: 1; min-width: 0; border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 11px; outline: 0; font-size: 11px; }
+    .catalogue-input { flex: 1; min-width: 0; border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 11px; outline: 0; font-size: 11px; background: #fff; color: #536076; color-scheme: light; }
     .catalogue-input:focus { border-color: #aab8d2; box-shadow: 0 0 0 2px rgba(80,105,167,.08); }
     .primary-button { border: 0; border-radius: 8px; background: var(--accent); color: white; padding: 10px 13px; font-size: 10px; font-weight: 650; }
     .primary-button:hover { background: var(--accent-dark); }
@@ -303,7 +344,7 @@
     @media (max-width: 860px) {
       .main { padding: 24px 18px 34px; }
       .top-line { align-items: flex-start; flex-direction: column; margin-bottom: 22px; }
-      .top-actions { justify-content: flex-start; }
+      .top-actions { align-self: flex-start; justify-content: flex-start; width: 100%; }
       .project-title-input { width: min(620px, 90vw); }
     }
     @media (max-width: 620px) {
@@ -311,8 +352,12 @@
       .main { padding: 22px 12px 28px; }
       .card-toolbar { align-items: flex-start; flex-direction: column; }
       .table-hint { text-align: left; }
-      .top-actions { gap: 6px; }
-      .save-status { width: 100%; }
+      .top-actions { gap: 7px; width: 100%; max-width: 100%; }
+      .top-actions-main { gap: 6px; }
+      .toolbar-action, .file-menu-summary { padding: 0 9px; font-size: 9px; }
+      .top-actions-meta { gap: 7px; }
+      .top-actions-meta .save-status { width: auto; }
+      .file-menu-popover { left: 0; right: auto; }
       .add-instrument-row { grid-template-columns: 1fr 1fr; }
       .add-instrument-row .primary-button { grid-column: 1 / -1; }
       .catalogue-row { grid-template-columns: 18px minmax(60px, .65fr) minmax(80px, 1.1fr) 76px auto; gap: 4px; padding: 6px; }
@@ -566,10 +611,15 @@
     :root[data-theme="dark"] input::placeholder,
     :root[data-theme="dark"] textarea::placeholder { color: #77859a; opacity: 1; }
     :root[data-theme="dark"] .save-status { color: #a0adbf; }
+    :root[data-theme="dark"] .file-menu-popover { background: #1b2635; border-color: #435168; }
+    :root[data-theme="dark"] .file-menu-popover button { background: transparent; color: #c3cee0; }
+    :root[data-theme="dark"] .file-menu-popover button:hover { background: #2b3a4f; color: #e2eaff; }
+    :root[data-theme="dark"] .file-menu-divider { background: #35445a; }
 
     :root[data-theme="dark"] .outline-button,
     :root[data-theme="dark"] .danger-button,
-    :root[data-theme="dark"] .top-actions > button,
+      :root[data-theme="dark"] .top-actions .toolbar-action,
+      :root[data-theme="dark"] .file-menu-summary,
     :root[data-theme="dark"] .rehearsal-button,
     :root[data-theme="dark"] .rehearsal-preview-toggle,
     :root[data-theme="dark"] .rehearsal-copy,
@@ -582,7 +632,8 @@
       color: #c3cee0;
     }
     :root[data-theme="dark"] .outline-button:hover,
-    :root[data-theme="dark"] .top-actions > button:hover:not(:disabled),
+    :root[data-theme="dark"] .top-actions .toolbar-action:hover:not(:disabled),
+    :root[data-theme="dark"] .file-menu-summary:hover,
     :root[data-theme="dark"] .rehearsal-button:hover:not(:disabled),
     :root[data-theme="dark"] .rehearsal-preview-toggle:hover,
     :root[data-theme="dark"] .rehearsal-copy:hover:not(:disabled),
@@ -782,15 +833,29 @@
             <input id="projectTitle" class="project-title-input" type="text" placeholder="Name this project" aria-label="Project title" maxlength="120">
           </div>
           <div class="top-actions">
-            <div class="save-status" id="saveStatus"><span class="save-dot"></span><span id="saveText">Saved</span></div>
-            <button class="rehearsal-button" id="rehearsalModeButton" type="button">♫ &nbsp; Plan rehearsal</button>
-            <button class="outline-button" id="manageInstrumentsButton" type="button">Manage instruments <span class="button-count" id="instrumentCount">0</span></button>
-            <button class="outline-button" id="templatesButton" type="button">Templates</button>
-            <button class="outline-button" id="exportAssignmentsButton" type="button">↓ &nbsp; Export</button>
-            <button class="outline-button" id="exportStageButton" type="button" hidden>↓ &nbsp; Export</button>
-            <button class="quiet-button" id="exportButton" type="button">↓ &nbsp; Backup</button>
-            <button class="quiet-button" id="importButton" type="button">↑ &nbsp; Restore</button>
-            <button class="outline-button theme-toggle" id="themeToggleButton" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">☾</button>
+            <div class="top-actions-main">
+              <details class="file-menu" id="fileMenu">
+                <summary class="toolbar-action file-menu-summary">Import / Export</summary>
+                <div class="file-menu-popover" role="group" aria-label="Import and export actions">
+                  <div id="assignmentExportMenuItems">
+                    <button type="button" id="fileMenuExportPdfButton">↓ &nbsp; Export assignments · PDF</button>
+                    <button type="button" id="fileMenuExportCsvButton">↓ &nbsp; Export assignments · CSV</button>
+                    <button type="button" id="fileMenuCopyGoogleDocsButton"><svg class="menu-action-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.25" y="3.35" width="9.5" height="11" rx="1.45"/><path d="M6 3.35v-.8A1.35 1.35 0 0 1 7.35 1.2h1.3A1.35 1.35 0 0 1 10 2.55v.8M6 7h4M6 9.6h4"/></svg> Copy assignments for Google Docs</button>
+                  </div>
+                  <button type="button" id="fileMenuStageExportButton" hidden>↓ &nbsp; Export stage plan · PDF</button>
+                  <div class="file-menu-divider" aria-hidden="true"></div>
+                  <button type="button" id="importButton">↑ &nbsp; Restore from backup…</button>
+                  <button type="button" id="exportButton">↓ &nbsp; Create backup…</button>
+                  <button type="button" id="templatesButton">▤ &nbsp; Templates…</button>
+                </div>
+              </details>
+              <button class="toolbar-action" id="rehearsalModeButton" type="button">♫ &nbsp; Plan rehearsal</button>
+              <button class="toolbar-action" id="manageInstrumentsButton" type="button">Manage instruments <span class="button-count" id="instrumentCount">0</span></button>
+            </div>
+            <div class="top-actions-meta">
+              <div class="save-status" id="saveStatus"><span class="save-dot"></span><span id="saveText">Saved</span></div>
+              <button class="outline-button theme-toggle" id="themeToggleButton" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">☾</button>
+            </div>
           </div>
         </header>
 
@@ -908,23 +973,6 @@
       <div class="modal-body">
         <div class="template-library-status" id="templateLibraryStatus" role="status" aria-live="polite">Preparing templates…</div>
         <div class="template-list" id="templateList"></div>
-      </div>
-    </div>
-  </div>
-  <div class="modal-backdrop" id="exportChoiceModal" role="dialog" aria-modal="true" aria-labelledby="exportChoiceTitle">
-    <div class="modal export-choice-modal">
-      <div class="modal-header">
-        <div>
-          <div class="modal-title" id="exportChoiceTitle">Export assignments</div>
-        </div>
-        <button class="modal-close" id="closeExportChoiceModal" type="button" aria-label="Close">×</button>
-      </div>
-      <div class="modal-body">
-        <div class="export-choice-actions">
-          <button class="outline-button" id="exportChoicePdfButton" type="button">↓ &nbsp; Export PDF</button>
-          <button class="outline-button" id="exportChoiceCsvButton" type="button">↓ &nbsp; Export CSV</button>
-          <button class="outline-button" id="copyChoiceCsvButton" type="button">▣ &nbsp; Copy table for Google Docs</button>
-        </div>
       </div>
     </div>
   </div>
@@ -3079,8 +3127,8 @@
           button.classList.toggle('active', active);
           button.setAttribute('aria-selected', String(active));
         });
-        $('#exportAssignmentsButton').hidden = activeWorkspaceView !== 'assignments';
-        $('#exportStageButton').hidden = activeWorkspaceView !== 'stage';
+        $('#assignmentExportMenuItems').hidden = activeWorkspaceView !== 'assignments';
+        $('#fileMenuStageExportButton').hidden = activeWorkspaceView !== 'stage';
         $('#rehearsalModeButton').hidden = activeWorkspaceView !== 'assignments';
         if (activeWorkspaceView === 'stage') { closeAutocomplete(); renderStage(); }
       }
@@ -4145,7 +4193,7 @@
       }
       async function exportStagePdf() {
         if (activeWorkspaceView !== 'stage') return;
-        const button=$('#exportStageButton');
+        const button=$('#fileMenuStageExportButton');
         const originalLabel=button.textContent;
         button.disabled=true;button.textContent='Preparing PDF…';
         try{
@@ -4483,21 +4531,24 @@
       $('#instrumentModal').addEventListener('click', event => { if (event.target === $('#instrumentModal')) closeInstrumentModal(); });
       $('#addInstrumentForm').addEventListener('submit', event => { event.preventDefault(); addInstrument($('#newInstrumentAbbreviation').value, $('#newInstrumentFullName').value, $('#newInstrumentShape').value); });
       $('#exportButton').addEventListener('click', exportBackup);
-      $('#exportAssignmentsButton').addEventListener('click', () => $('#exportChoiceModal').classList.add('open'));
-      $('#closeExportChoiceModal').addEventListener('click', () => $('#exportChoiceModal').classList.remove('open'));
-      $('#exportChoiceModal').addEventListener('click', event => { if (event.target === $('#exportChoiceModal')) $('#exportChoiceModal').classList.remove('open'); });
-      $('#exportChoicePdfButton').addEventListener('click', () => { $('#exportChoiceModal').classList.remove('open'); exportTablePdf(); });
-      $('#exportChoiceCsvButton').addEventListener('click', () => { $('#exportChoiceModal').classList.remove('open'); exportTableCsv(); });
-      $('#copyChoiceCsvButton').addEventListener('click', () => { $('#exportChoiceModal').classList.remove('open'); copyTableForGoogleDocs(); });
-      $('#exportStageButton').addEventListener('click', exportStagePdf);
+      $('#fileMenuExportPdfButton').addEventListener('click', exportTablePdf);
+      $('#fileMenuExportCsvButton').addEventListener('click', exportTableCsv);
+      $('#fileMenuCopyGoogleDocsButton').addEventListener('click', copyTableForGoogleDocs);
+      $('#fileMenuStageExportButton').addEventListener('click', exportStagePdf);
+      $('#fileMenu').addEventListener('click', event => {
+        if (event.target.closest('button')) $('#fileMenu').open = false;
+      });
+      document.addEventListener('click', event => {
+        if (!$('#fileMenu').contains(event.target)) $('#fileMenu').open = false;
+      });
       $('#importButton').addEventListener('click', () => $('#importFileInput').click());
       $('#importFileInput').addEventListener('change', event => importBackup(event.target.files?.[0]));
       document.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;
+        if ($('#fileMenu').open) { $('#fileMenu').open = false; return; }
         if ($('#overwriteModal').classList.contains('open')) { finishOverwriteDialog('cancel'); return; }
         if ($('#instrumentModal').classList.contains('open')) closeInstrumentModal();
         if ($('#templateModal').classList.contains('open')) closeTemplateLibrary();
-        if ($('#exportChoiceModal').classList.contains('open')) $('#exportChoiceModal').classList.remove('open');
       });
 
       // Table edits and actions
