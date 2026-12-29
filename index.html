@@ -1779,7 +1779,7 @@
         if (!piece) return false;
         if (pieceHasContent(piece) && !confirm(`Delete “${piece.name || 'Untitled piece'}” and all its parts and assignments?`)) return false;
         project.pieces = project.pieces.filter(item => item.id !== pieceId);
-        if (stageSelectedPieceId === pieceId) { stageSelectedPieceId = ''; stagePieceBoundary = null; }
+        if (stageSelectedPieceId === pieceId) { stageSelectedPieceId = ''; stagePieceBoundary = 'start'; }
         saveState(); renderTable();
         return true;
       }
@@ -2328,7 +2328,8 @@
       // When keyboard navigation steps beyond the first/last piece, remember
       // which end the empty selection belongs to. Further steps outward stay
       // on this empty state instead of wrapping back into the piece list.
-      let stagePieceBoundary = null; // null | 'start' | 'end'
+      // The initial empty state sits before the first piece.
+      let stagePieceBoundary = 'start'; // 'start' | 'end'
       let stageSelectedKeys = new Set();
       let stagePrimaryKey = null;
       let stageZoom = 1;
@@ -2368,7 +2369,7 @@
         state = replacement;
         if (!state.activeProjectId) state.activeProjectId = state.projects[0].id;
         stageSelectedPieceId = '';
-        stagePieceBoundary = null;
+        stagePieceBoundary = 'start';
         stageSelectedKeys.clear();
         stagePrimaryKey = null;
         stageZoom = 1;
@@ -3037,8 +3038,13 @@
         if (currentPieceIndex >= 0) select.value = stageSelectedPieceId;
         else { stageSelectedPieceId = ''; select.value = ''; }
         const pieceIndex = currentPieceIndex >= 0 ? currentPieceIndex : -1;
-        $('#stagePiecePrev').disabled = pieceIndex <= 0;
-        $('#stagePieceNext').disabled = pieceIndex < 0 || pieceIndex >= project.pieces.length - 1;
+        const hasPieces = project.pieces.length > 0;
+        // The empty state has two distinct positions: before the first piece
+        // and after the last. While a piece is selected, both arrows stay active
+        // so either arrow can step into the corresponding empty boundary.
+        const emptyAtStart = stagePieceBoundary !== 'end';
+        $('#stagePiecePrev').disabled = !hasPieces || (pieceIndex < 0 && emptyAtStart);
+        $('#stagePieceNext').disabled = !hasPieces || (pieceIndex < 0 && !emptyAtStart);
         $('#stagePiecePosition').textContent = `${pieceIndex >= 0 ? pieceIndex + 1 : 0} of ${project.pieces.length}`;
         $('#stagePiecePosition').title = pieceIndex >= 0 ? `Piece ${pieceIndex + 1} of ${project.pieces.length}` : 'No piece selected';
         const scene = buildStageSvgMarkup();
@@ -4183,11 +4189,11 @@
         // An explicitly selected piece clears the boundary marker. An empty
         // selection may remember which end of the list it represents.
         if (nextId === stageSelectedPieceId) {
-          if (!nextId) stagePieceBoundary = emptyBoundary;
+          if (!nextId) stagePieceBoundary = emptyBoundary || 'start';
           return;
         }
         stageSelectedPieceId = nextId;
-        stagePieceBoundary = nextId ? null : emptyBoundary;
+        stagePieceBoundary = nextId ? null : (emptyBoundary || 'start');
         stageSelectedKeys.clear();
         stagePrimaryKey = null;
         stageInteraction = null;
@@ -4198,12 +4204,7 @@
         const pieces = activeProject().pieces;
         const step = direction < 0 ? -1 : 1;
         const targetBoundary = step < 0 ? 'start' : 'end';
-        if (!pieces.length) {
-          if (stageSelectedPieceId) selectStagePiece('', targetBoundary);
-          else if (!stagePieceBoundary) stagePieceBoundary = targetBoundary;
-          else if (stagePieceBoundary !== targetBoundary) stagePieceBoundary = targetBoundary;
-          return;
-        }
+        if (!pieces.length) return;
         const index = pieces.findIndex(piece => piece.id === stageSelectedPieceId);
         if (index < 0) {
           // No selection is a real stop at either end: keep it selected when
