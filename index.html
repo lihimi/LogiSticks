@@ -1189,6 +1189,7 @@
         }
       }
       const makeId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
+      const blankProject = (title = 'New concert') => ({ id: makeId(), title, players: [], pieces: [], stageWidthM: 12, stageDepthM: 8, stageNotes: '', manualStageObjects: [], trapTables: [], stageObjectOrder: [] });
       const cleanText = value => String(value ?? '').trim();
       const PLAYER_PALETTE = ['#0072B2','#D55E00','#009E73','#CC79A7','#E69F00','#56B4E9','#882255','#44AA99','#332288','#AA4499'];
       const LEGACY_PLAYER_PALETTE = ['#4f79b8','#d58a45','#5b9871','#9a79b8','#c46d70','#4e9a9c','#ad9a43','#67758f','#bd7e9f','#7d9a52'];
@@ -1197,117 +1198,85 @@
       function defaultInstrumentStageFields(shape = 'rectangle') { return shape === 'circle' ? { diameterIn: 32 } : { widthM: 1.5, depthM: 0.75 }; }
       const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
 
-      // StateModel owns creation and normalisation of Logisticks project data.
-      // It deliberately keeps the existing version-1 JSON shape for backup compatibility.
-      const StateModel = (() => {
-        const blankProject = (title = 'New concert') => ({ id: makeId(), title, players: [], pieces: [], stageWidthM: 12, stageDepthM: 8, stageNotes: '', manualStageObjects: [], trapTables: [], stageObjectOrder: [] });
-
-        function freshState() {
-          return { version: 1, activeProjectId: null, instruments: [], projects: [blankProject()] };
-        }
-        function normalizeState(raw) {
-          if (!raw || !Array.isArray(raw.projects) || !Array.isArray(raw.instruments)) throw new Error('This file is not a valid Logisticks backup.');
-          const projects = raw.projects.map(project => ({
-            id: String(project.id || makeId()),
-            title: String(project.title ?? 'Untitled project'),
-            players: Array.isArray(project.players) ? project.players.map((player, index) => ({ id: String(player.id || makeId()), name: String(player.name ?? ''), color: isColor(player.color) ? player.color : PLAYER_PALETTE[index % PLAYER_PALETTE.length] })) : [],
-            pieces: Array.isArray(project.pieces) ? project.pieces.map(piece => ({
-              id: String(piece.id || makeId()),
-              name: String(piece.name ?? ''),
-              parts: Array.isArray(piece.parts) ? piece.parts.map(part => ({ id: String(part.id || makeId()), name: String(part.name ?? ''), description: String(part.description ?? ''), instruments: Array.isArray(part.instruments) ? part.instruments.map(String) : [] })) : [],
-              assignments: piece.assignments && typeof piece.assignments === 'object' ? { ...piece.assignments } : {}
-            })) : [],
-            stageWidthM: Math.max(1, Math.min(100, numberOr(project.stageWidthM, 12))),
-            stageDepthM: Math.max(1, Math.min(100, numberOr(project.stageDepthM, 8))),
-            stageNotes: String(project.stageNotes ?? ''),
-            manualStageObjects: Array.isArray(project.manualStageObjects) ? project.manualStageObjects.map(object => ({
-              id: String(object.id || makeId()), instrumentId: String(object.instrumentId || ''), abbreviation: cleanText(object.abbreviation || ''), fullName: cleanText(object.fullName || ''), shape: object.shape === 'circle' ? 'circle' : 'rectangle',
-              x: numberOr(object.x, 0), y: numberOr(object.y, 0), rotation: numberOr(object.rotation, 0),
-              widthM: Math.max(.1, numberOr(object.widthM, 1.5)), depthM: Math.max(.1, numberOr(object.depthM, .75)),
-              diameterIn: Math.max(6, numberOr(object.diameterIn, 32))
-            })) : [],
-            trapTables: Array.isArray(project.trapTables) ? project.trapTables.map(table => ({
-              id: String(table.id || makeId()), name: cleanText(table.name || ''),
-              x: numberOr(table.x, 0), y: numberOr(table.y, 0), rotation: numberOr(table.rotation, 0),
-              widthM: Math.max(.3, numberOr(table.widthM, .75)), depthM: Math.max(.3, numberOr(table.depthM, .75)),
-              // Each entry is a physical copy linked to a catalogue instrument.
-              // Migrate older backups, which stored a de-duplicated instrumentIds list.
-              items: Array.isArray(table.items)
-                ? table.items.map(entry => typeof entry === 'string'
-                  ? { id: makeId(), instrumentId: String(entry) }
-                  : { id: String(entry.id || makeId()), instrumentId: String(entry.instrumentId || '') }).filter(entry => entry.instrumentId)
-                : (Array.isArray(table.instrumentIds) ? table.instrumentIds.map(instrumentId => ({ id: makeId(), instrumentId: String(instrumentId) })) : [])
-            })) : [],
-            stageObjectOrder: Array.isArray(project.stageObjectOrder) ? [...new Set(project.stageObjectOrder.map(String))] : []
-          }));
-          return {
-            version: 1,
-            activeProjectId: projects.some(p => p.id === raw.activeProjectId) ? raw.activeProjectId : (projects[0]?.id || null),
-            instruments: normalizeInstruments(raw.instruments),
-            projects: projects.length ? projects : [blankProject()]
-          };
-        }
-        function normalizeAbbreviation(value) {
-          return cleanText(value).replace(/\s+/g, ' ').toLocaleLowerCase();
-        }
-        function normalizeInstruments(rawInstruments) {
-          const instruments = rawInstruments.map(item => {
-            const shape = item.shape === 'circle' ? 'circle' : item.shape === 'tabletop' ? 'tabletop' : 'rectangle';
-            const defaults = defaultInstrumentStageFields(shape);
-            return {
-              id: String(item.id || makeId()),
-              abbreviation: cleanText(item.abbreviation ?? ''),
-              // Older backups used `name` for the instrument's full name.
-              fullName: cleanText(item.fullName ?? item.name ?? ''),
-              shape,
-              widthM: Math.max(.1, numberOr(item.widthM, defaults.widthM ?? 1.5)),
-              depthM: Math.max(.1, numberOr(item.depthM, defaults.depthM ?? .75)),
-              diameterIn: Math.max(6, numberOr(item.diameterIn, defaults.diameterIn ?? 32)),
-              x: Number.isFinite(Number(item.x)) && item.x !== null ? Number(item.x) : null,
-              y: Number.isFinite(Number(item.y)) && item.y !== null ? Number(item.y) : null,
-              rotation: numberOr(item.rotation, 0)
-            };
-          }).filter(item => item.fullName);
-          const seen = new Set();
-          for (const item of instruments) {
-            const key = normalizeAbbreviation(item.abbreviation);
-            if (!key) continue; // Allows older catalogues to be completed by the user.
-            if (seen.has(key)) throw new Error(`The instrument catalogue contains a duplicate abbreviation: ${item.abbreviation}`);
-            seen.add(key);
-          }
-          return instruments;
-        }
-
-        return Object.freeze({ blankProject, freshState, normalizeState, normalizeAbbreviation, normalizeInstruments });
-      })();
-
-      // Keep the established function names available to the existing UI and import/export code.
-      const blankProject = StateModel.blankProject;
-      const freshState = StateModel.freshState;
-      const normalizeState = StateModel.normalizeState;
-      const normalizeAbbreviation = StateModel.normalizeAbbreviation;
-      const normalizeInstruments = StateModel.normalizeInstruments;
-
-      // LocalStorageAdapter is the only project-data layer that talks to browser localStorage.
-      // Its small load/save contract can later be implemented by a cloud adapter without
-      // changing the application's existing saveState() call sites.
-      function createLocalStorageAdapter(storageKey) {
-        return Object.freeze({
-          load() {
-            const serialized = window.localStorage.getItem(storageKey);
-            return serialized === null ? null : JSON.parse(serialized);
-          },
-          save(nextState) {
-            window.localStorage.setItem(storageKey, JSON.stringify(nextState));
-          }
-        });
+      function freshState() {
+        return { version: 1, activeProjectId: null, instruments: [], projects: [blankProject()] };
       }
-      const storageAdapter = createLocalStorageAdapter(STORAGE_KEY);
-
+      function normalizeState(raw) {
+        if (!raw || !Array.isArray(raw.projects) || !Array.isArray(raw.instruments)) throw new Error('This file is not a valid Logisticks backup.');
+        const projects = raw.projects.map(project => ({
+          id: String(project.id || makeId()),
+          title: String(project.title ?? 'Untitled project'),
+          players: Array.isArray(project.players) ? project.players.map((player, index) => ({ id: String(player.id || makeId()), name: String(player.name ?? ''), color: isColor(player.color) ? player.color : PLAYER_PALETTE[index % PLAYER_PALETTE.length] })) : [],
+          pieces: Array.isArray(project.pieces) ? project.pieces.map(piece => ({
+            id: String(piece.id || makeId()),
+            name: String(piece.name ?? ''),
+            parts: Array.isArray(piece.parts) ? piece.parts.map(part => ({ id: String(part.id || makeId()), name: String(part.name ?? ''), description: String(part.description ?? ''), instruments: Array.isArray(part.instruments) ? part.instruments.map(String) : [] })) : [],
+            assignments: piece.assignments && typeof piece.assignments === 'object' ? { ...piece.assignments } : {}
+          })) : [],
+          stageWidthM: Math.max(1, Math.min(100, numberOr(project.stageWidthM, 12))),
+          stageDepthM: Math.max(1, Math.min(100, numberOr(project.stageDepthM, 8))),
+          stageNotes: String(project.stageNotes ?? ''),
+          manualStageObjects: Array.isArray(project.manualStageObjects) ? project.manualStageObjects.map(object => ({
+            id: String(object.id || makeId()), instrumentId: String(object.instrumentId || ''), abbreviation: cleanText(object.abbreviation || ''), fullName: cleanText(object.fullName || ''), shape: object.shape === 'circle' ? 'circle' : 'rectangle',
+            x: numberOr(object.x, 0), y: numberOr(object.y, 0), rotation: numberOr(object.rotation, 0),
+            widthM: Math.max(.1, numberOr(object.widthM, 1.5)), depthM: Math.max(.1, numberOr(object.depthM, .75)),
+            diameterIn: Math.max(6, numberOr(object.diameterIn, 32))
+          })) : [],
+          trapTables: Array.isArray(project.trapTables) ? project.trapTables.map(table => ({
+            id: String(table.id || makeId()), name: cleanText(table.name || ''),
+            x: numberOr(table.x, 0), y: numberOr(table.y, 0), rotation: numberOr(table.rotation, 0),
+            widthM: Math.max(.3, numberOr(table.widthM, .75)), depthM: Math.max(.3, numberOr(table.depthM, .75)),
+            // Each entry is a physical copy linked to a catalogue instrument.
+            // Migrate older backups, which stored a de-duplicated instrumentIds list.
+            items: Array.isArray(table.items)
+              ? table.items.map(entry => typeof entry === 'string'
+                ? { id: makeId(), instrumentId: String(entry) }
+                : { id: String(entry.id || makeId()), instrumentId: String(entry.instrumentId || '') }).filter(entry => entry.instrumentId)
+              : (Array.isArray(table.instrumentIds) ? table.instrumentIds.map(instrumentId => ({ id: makeId(), instrumentId: String(instrumentId) })) : [])
+          })) : [],
+          stageObjectOrder: Array.isArray(project.stageObjectOrder) ? [...new Set(project.stageObjectOrder.map(String))] : []
+        }));
+        return {
+          version: 1,
+          activeProjectId: projects.some(p => p.id === raw.activeProjectId) ? raw.activeProjectId : (projects[0]?.id || null),
+          instruments: normalizeInstruments(raw.instruments),
+          projects: projects.length ? projects : [blankProject()]
+        };
+      }
+      function normalizeAbbreviation(value) {
+        return cleanText(value).replace(/\s+/g, ' ').toLocaleLowerCase();
+      }
+      function normalizeInstruments(rawInstruments) {
+        const instruments = rawInstruments.map(item => {
+          const shape = item.shape === 'circle' ? 'circle' : item.shape === 'tabletop' ? 'tabletop' : 'rectangle';
+          const defaults = defaultInstrumentStageFields(shape);
+          return {
+            id: String(item.id || makeId()),
+            abbreviation: cleanText(item.abbreviation ?? ''),
+            // Older backups used `name` for the instrument's full name.
+            fullName: cleanText(item.fullName ?? item.name ?? ''),
+            shape,
+            widthM: Math.max(.1, numberOr(item.widthM, defaults.widthM ?? 1.5)),
+            depthM: Math.max(.1, numberOr(item.depthM, defaults.depthM ?? .75)),
+            diameterIn: Math.max(6, numberOr(item.diameterIn, defaults.diameterIn ?? 32)),
+            x: Number.isFinite(Number(item.x)) && item.x !== null ? Number(item.x) : null,
+            y: Number.isFinite(Number(item.y)) && item.y !== null ? Number(item.y) : null,
+            rotation: numberOr(item.rotation, 0)
+          };
+        }).filter(item => item.fullName);
+        const seen = new Set();
+        for (const item of instruments) {
+          const key = normalizeAbbreviation(item.abbreviation);
+          if (!key) continue; // Allows older catalogues to be completed by the user.
+          if (seen.has(key)) throw new Error(`The instrument catalogue contains a duplicate abbreviation: ${item.abbreviation}`);
+          seen.add(key);
+        }
+        return instruments;
+      }
       function loadState() {
         try {
-          const saved = storageAdapter.load();
-          if (saved !== null) return normalizeState(saved);
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) return normalizeState(JSON.parse(saved));
         } catch (error) {
           console.warn('Could not load saved planner data:', error);
         }
@@ -1344,7 +1313,7 @@
       function saveState() {
         setSaveStatus('Saving…', true);
         try {
-          storageAdapter.save(state);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           clearTimeout(saveTimer);
           saveTimer = setTimeout(() => setSaveStatus('Saved', false), 350);
         } catch (error) {
